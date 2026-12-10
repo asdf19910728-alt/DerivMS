@@ -1,0 +1,12 @@
+version: 1
+notes: 用户指定的候选目录；尚未核验结构、条件、选择性和文献，不作为正式试剂知识或推荐依据。
+reagents:
+  - {id: pfbha, name: PFBHA, status: 待文献核验, prediction_enabled: false}
+  - {id: 3nph_edc, name: 3-NPH + EDC, status: 待文献核验, prediction_enabled: false}
+  - {id: dqmb, name: DQmB / diazo chemistry, status: 缩写与具体试剂结构待确认, prediction_enabled: false}
+  - {id: fmp_ts, name: FMP-TS, status: 待文献核验, prediction_enabled: false}
+  - {id: acetic_anhydride, name: 乙酸酐, status: 待文献核验, prediction_enabled: false}
+  - {id: bromoacetic_anhydride, name: 溴乙酸酐, status: 待文献核验, prediction_enabled: false}
+  - {id: bromobenzoic_anhydride, name: 4-溴苯甲酸酐, status: 待文献核验, prediction_enabled: false}
+  - {id: tmt, name: TMT, status: 标签型号与结构待确认, prediction_enabled: false}
+  - {id: benzoyl_chloride, name: 苯甲酰氯, status: 待文献核验, prediction_enabled: false}

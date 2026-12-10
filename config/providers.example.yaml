@@ -1,0 +1,8 @@
+# Keys are stored in Windows Credential Manager, or DERIVMS_<PROVIDER>_API_KEY.
+# No network request is made by Phase 0/1.
+provider: deepseek
+base_url: https://api.deepseek.com
+model: deepseek-chat
+temperature: 0.2
+timeout: 60
+max_tokens: 2048

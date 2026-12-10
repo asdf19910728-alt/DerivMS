@@ -1,0 +1,9 @@
+version: 1
+convention: atomic isotope masses minus charge times electron mass; proton uses CODATA
+adducts:
+  - {name: '[M+H]+', charge: 1, addition: proton}
+  - {name: '[M-H]-', charge: -1, addition: minus_proton}
+  - {name: '[M+Na]+', charge: 1, addition: sodium_ion}
+  - {name: '[M+K]+', charge: 1, addition: potassium_ion}
+  - {name: '[M+2H]2+', charge: 2, addition: two_protons}
+  - {name: '[M-2H]2-', charge: -2, addition: minus_two_protons}

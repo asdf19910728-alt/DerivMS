@@ -1,0 +1,22 @@
+version: 2
+status: preliminary_structure_rules
+notes: 匹配指定结构，不推断开环平衡、反应活性或产率；原子索引对应输入结构且从0开始。
+groups:
+  - {id: carboxyl, name: 羧基, smarts: '[CX3](=[OX1])-[OX2H1,OX1-]', anchor: 0}
+  - {id: guanidine, name: 胍基, smarts: '[CX3](=[NX2,NX3+])(-[NX3])-[NX3]', anchor: 0, block_nitrogens: true}
+  - {id: amidine, name: 脒基, smarts: '[CX3;!$(C(N)(N)=N)](=[NX2,NX3+])-[NX3]', anchor: 0, block_nitrogens: true}
+  - {id: urea, name: 脲基, smarts: '[NX3]-[CX3](=[OX1])-[NX3]', anchor: 1, block_nitrogens: true}
+  - {id: amide, name: 酰胺基, smarts: '[CX3](=[OX1])-[NX3]', anchor: 0, block_nitrogens: true, exclude_sites_of: [urea]}
+  - {id: primary_amine, name: 伯胺, smarts: '[N;X3,X4;+0,+1;!$(N=*)]', anchor: 0, amine_degree: 1}
+  - {id: secondary_amine, name: 仲胺, smarts: '[N;X3,X4;+0,+1;!$(N=*)]', anchor: 0, amine_degree: 2}
+  - {id: tertiary_amine, name: 叔胺, smarts: '[N;X3,X4;+0,+1;!$(N=*)]', anchor: 0, amine_degree: 3}
+  - {id: aromatic_amine, name: 芳香胺, smarts: '[NX3,NX4+]-[c,n]', anchor: 0, exclude_blocked_nitrogens: true}
+  - {id: alcohol, name: 醇羟基, smarts: '[OX2H1]-[CX4]', anchor: 0}
+  - {id: phenol, name: 酚羟基, smarts: '[OX2H1]-[c]', anchor: 0}
+  - {id: aldehyde, name: 醛基, smarts: '[CX3H1](=[OX1])-[#6]', anchor: 0}
+  - {id: ketone, name: 酮基, smarts: '[#6]~[#6X3](=[OX1])~[#6]', anchor: 1}
+  - {id: phosphate_monoester, name: 磷酸单酯, smarts: '[PX4](=[OX1])(-[O])(-[O])-[O]', anchor: 0, phosphate_ester_count: 1}
+  - {id: phosphate_diester, name: 磷酸二酯, smarts: '[PX4](=[OX1])(-[O])(-[O])-[O]', anchor: 0, phosphate_ester_count: 2}
+  - {id: phosphoanhydride, name: 磷酸酐键, smarts: '[P]-[OX2]-[P]', anchor: 1}
+  - {id: quaternary_ammonium, name: 季铵基, smarts: '[N+X4]([#6])([#6])([#6])[#6]', anchor: 0}
+  - {id: amine_oxide, name: 胺氧化物, smarts: '[NX4+]([#6])([#6])([#6])-[O-]', anchor: 0}

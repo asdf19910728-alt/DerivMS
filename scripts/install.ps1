@@ -10,7 +10,7 @@ if (-not (Test-Path .tools\uv\uv.exe)) {
     Expand-Archive -LiteralPath .tools\uv.zip -DestinationPath .tools\uv -Force
 }
 if (-not (Test-Path .venv\Scripts\python.exe)) {
-    & .\.tools\uv\uv.exe python install 3.12.16
+    & .\.tools\uv\uv.exe python install 3.12.16 --no-registry
     if ($LASTEXITCODE) { throw 'Python installation failed' }
     & .\.tools\uv\uv.exe venv --python 3.12.16 --seed .venv
     if ($LASTEXITCODE) { throw 'Virtual environment creation failed' }
@@ -25,4 +25,3 @@ if ($LASTEXITCODE) { throw 'Database initialization failed' }
 & .\.venv\Scripts\python.exe -m pip check
 if ($LASTEXITCODE) { throw 'Dependency validation failed' }
 Write-Output 'Installation completed. Run scripts\start.bat'
-
