@@ -1,0 +1,5 @@
+database_path: database/derivms.db
+log_directory: logs
+app_port: 8501
+external_lookup_enabled: false
+
