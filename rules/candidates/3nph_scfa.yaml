@@ -1,0 +1,48 @@
+version: 1
+rules:
+- version: 1
+  reagent_id: 3nph_edc
+  target_groups:
+  - carboxyl
+  reaction_smarts: '[C:1](=[O:2])[O;H1;+0:3].[N;H2:4][N;H1:5][c:6]1[cH:7][c:8]([N+:9](=[O:10])[O-:11])[cH:12][cH:13][cH:14]1.[CH3:15][CH2:16][N:17]=[C:18]=[N:19][CH2:20][CH2:21][CH2:22][N:23]([CH3:24])[CH3:25]>>[C:1](=[O:2])[NH:4][NH:5][c:6]1[cH:7][c:8]([N+:9](=[O:10])[O-:11])[cH:12][cH:13][cH:14]1.[CH3:15][CH2:16][NH:17][C:18](=[O:3])[NH:19][CH2:20][CH2:21][CH2:22][N:23]([CH3:24])[CH3:25]'
+  reagent_smiles:
+  - NNc1cccc([N+](=O)[O-])c1
+  - CCN=C=NCCCN(C)C
+  byproduct_smiles:
+  - CCNC(=O)NCCCN(C)C
+  id: 3nph_edc_scfa_v1
+  name: 乙酸、丙酸、正丁酸的 3-NPH 酰肼化候选
+  status: draft
+  executable: false
+  evidence_level: B
+  conditions:
+    reference: Ardalani et al. §2.3, §3, Table 1
+    temperature: 室温
+    time_min: 30
+    solvent: MeOH/H2O
+    coupling: EDC.HCl / pyridine
+  doi:
+  - 10.1016/j.chroma.2026.467105
+  - 10.1016/j.jchromb.2023.123719
+  limitations:
+  - 仅三种中性直链酸，理论酰肼及离子，未核实补表 S1，非实测。
+  - EDC 游离碱用于核心净平衡，未模拟盐和辅助试剂。
+  substrates:
+  - name: 乙酸
+    smiles: CC(=O)O
+    product_reference: CC(=O)NNc1cccc([N+](=O)[O-])c1
+    product_formula: C8H9N3O3
+    reported_mrm: 未核实，表 1 不提供 MRM
+  - name: 丙酸
+    smiles: CCC(=O)O
+    product_reference: CCC(=O)NNc1cccc([N+](=O)[O-])c1
+    product_formula: C9H11N3O3
+    reported_mrm: 未核实，表 1 不提供 MRM
+  - name: 正丁酸
+    smiles: CCCC(=O)O
+    product_reference: CCCC(=O)NNc1cccc([N+](=O)[O-])c1
+    product_formula: C10H13N3O3
+    reported_mrm: 未核实，表 1 不提供 MRM
+  source_urls:
+  - https://doi.org/10.1016/j.chroma.2026.467105
+  - https://doi.org/10.1016/j.jchromb.2023.123719
