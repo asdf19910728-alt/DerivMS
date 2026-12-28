@@ -1,0 +1,16 @@
+--- a/app/pages/02_knowledge_base.py
++++ b/app/pages/02_knowledge_base.py
+@@ -8,4 +8,5 @@
+ from derivms.knowledge.service import build_index
+ from derivms.export.excel_export import export_compounds
++from derivms.export.obsidian import export_vault
+ from derivms.export.csv_export import export_csv
+
+@@ -30,4 +31,7 @@
+     st.info("初步结构识别，保留位点编号。不能据数量推断位点反应活性。")
+     st.dataframe([e.payload for e in index.select("group")], hide_index=True, width="stretch")
++with exchange:
++    st.download_button("下载 Obsidian 知识库", export_vault(index), "DerivMS-notes.zip", mime="application/zip")
++    st.caption("解压至新文件夹，在 Obsidian 打开为仓库，从 00-Start 开始。仅含规则与文献知识，不含个人记录，不回写。")
+ if not index.database_available:
+     for tab in (library, exchange):
