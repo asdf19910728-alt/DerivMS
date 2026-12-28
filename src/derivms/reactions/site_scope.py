@@ -13,13 +13,33 @@ class Site:
     oxygen: int = -1
 
 
-def identify(original, benzoyl: bool):
+def identify(original, profile: str):
+    unified = profile == "unified_v1"
+    dnph = profile == "dnph_v1"
+    dansyl = profile == "dansyl_v1"
     mol = prepare_amino_acid(original)
     # Explicit bracket hydrogens must not follow a mapped nucleophile into a product.
     mol = Chem.Mol(mol)
     acids, oxo, amines, phenols = [], [], [], []
     accounted = set()
+    phosphates = []
+    if unified:
+        # Figure 1C, Meng et al. One replacement per phosphorus. The two
+        # non-ester OH groups are equivalent in this neutral representation.
+        pattern = Chem.MolFromSmarts("[PX4](=[OX1])([OH1])([OH1])[OX2][#6]")
+        for center, ox, first, second, bridge, _ in mol.GetSubstructMatches(pattern):
+            phosphates.append(Site(center, "phosphate_monoester", first))
+            accounted.update([center, ox, first, second, bridge])
+            for idx in (first, second):
+                oxygen = mol.GetAtomWithIdx(idx)
+                oxygen.SetNumExplicitHs(0)
+                oxygen.SetNoImplicit(False)
+        Chem.SanitizeMol(mol)
     for atom in mol.GetAtoms():
+        if atom.GetIdx() in accounted and not atom.GetFormalCharge():
+            continue
+        if atom.GetAtomicNum() == 15:
+            raise OutsideScope("3NPH 只推断中性磷酸单酯，不处理二酯、磷酸酐或游离磷酸。")
         if atom.GetFormalCharge() or atom.GetAtomicNum() not in {6, 7, 8, 16, 9, 17, 35, 53}:
             raise OutsideScope("仅支持中性有机物或一个分子内铵与羧酸根配对。")
         if atom.GetAtomicNum() != 6 and any(n.GetAtomicNum() != 6 for n in atom.GetNeighbors()):
@@ -32,10 +52,18 @@ def identify(original, benzoyl: bool):
         if carbons == 1 and len(oh) == 1:
             acids.append(Site(carbon, "carboxyl", oh[0]))
             accounted.add(oh[0])
+        elif unified and carbons == 1 and any(n.GetAtomicNum() == 7 for n in c.GetNeighbors()):
+            # A carboxamide is neither an oxo target nor a free amine.
+            ns = [n for n in c.GetNeighbors() if n.GetAtomicNum() == 7]
+            if any(n.GetIsAromatic() or n.GetTotalValence() != 3 for n in ns):
+                raise OutsideScope("不支持该酰胺结构。")
+            accounted.update(n.GetIdx() for n in ns)
+        elif (dnph or unified) and c.GetTotalNumHs() == 2:
+            oxo.append(Site(carbon, "aldehyde", oxygen))
         elif (carbons, c.GetTotalNumHs()) in {(1, 1), (2, 0)}:
             oxo.append(Site(carbon, "aldehyde" if carbons == 1 else "ketone", oxygen))
         else:
-            raise OutsideScope("不支持酯、酰胺或缺少碳骨架的羰基。")
+            raise OutsideScope("存在该试剂尚未覆盖的羰基环境，如酯或不符合范围的酰胺。")
     alcohols = sulfurs = 0
     for atom in mol.GetAtoms():
         i, z = atom.GetIdx(), atom.GetAtomicNum()
@@ -43,11 +71,16 @@ def identify(original, benzoyl: bool):
             continue
         saturated = all(n.GetHybridization() == Chem.HybridizationType.SP3 for n in atom.GetNeighbors())
         if z == 16:
+            if unified and saturated and atom.GetDegree() == 1 and atom.GetTotalNumHs() == 1:
+                sulfurs += 1
+                continue
             if not saturated or atom.GetDegree() != 2 or atom.GetTotalValence() != 2:
-                raise OutsideScope("含硫基团仅支持二烷基硫醚。")
+                raise OutsideScope("该试剂暂不支持此含硫基团。")
             sulfurs += 1
             continue
         if z == 7:
+            if unified and atom.GetIsAromatic():
+                continue
             if (not saturated or atom.GetDegree() not in (1, 2) or atom.GetTotalValence() != 3
                     or atom.GetIsAromatic()):
                 raise OutsideScope("氮仅支持饱和碳相连的游离伯仲胺。")
@@ -65,9 +98,23 @@ def identify(original, benzoyl: bool):
             atom.SetNumExplicitHs(0)
             atom.SetNoImplicit(False)
     Chem.SanitizeMol(mol)
-    if len(acids) > 3 or sulfurs > 1 or alcohols + len(phenols) > 3:
+    if len(acids) > 3 or sulfurs > 1 or alcohols + len(phenols) > (6 if unified else 3):
         raise OutsideScope("超出羧基、硫醚或羟基数量限制。")
-    if benzoyl:
+    if unified:
+        if len(amines) > 2 or (amines and oxo):
+            raise OutsideScope("暂不推断多于两个胺或同时含游离胺与醛酮的底物。")
+        sites = acids + oxo + phosphates
+        if not sites:
+            raise OutsideScope("3NPH 需要游离羧基、醛酮或中性磷酸单酯。")
+    elif dnph:
+        if not oxo or amines:
+            raise OutsideScope("DNPH 需要醛酮，暂不处理共存游离胺。")
+        sites = oxo
+    elif dansyl:
+        if not phenols or amines or oxo or acids:
+            raise OutsideScope("本版丹磺酰氯限酚羟基，不处理共存胺、醛酮或羧基。")
+        sites = phenols
+    elif profile == "benzoyl_v1":
         if oxo:
             raise OutsideScope("含醛酮时暂不预测苯甲酰化。")
         sites = amines + phenols

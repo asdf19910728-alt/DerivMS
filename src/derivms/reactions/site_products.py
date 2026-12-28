@@ -12,15 +12,20 @@ from derivms.reactions.group_inference import OutsideScope
 from derivms.reactions.site_scope import Site, identify
 
 
-def _edit(mol, site: Site):
+def _edit(mol, site: Site, profile):
     # Retain all existing indices, including the replaced oxygen. Newly added atoms
     # can never become candidate sites in this step.
-    benzoyl = site.oxygen < 0
-    tail = parse_smiles("C(=O)c1ccccc1" if benzoyl else "Nc1cccc([N+](=O)[O-])c1")
+    attach = site.oxygen < 0
+    fragments = {
+        "benzoyl_v1": "C(=O)c1ccccc1",
+        "dansyl_v1": "S(=O)(=O)c1cccc2c(N(C)C)cccc12",
+        "dnph_v1": "Nc1c([N+](=O)[O-])cc([N+](=O)[O-])cc1",
+    }
+    tail = parse_smiles(fragments.get(profile, "Nc1cccc([N+](=O)[O-])c1"))
     edited = Chem.RWMol(Chem.CombineMols(mol, tail))
-    if not benzoyl:
+    if not attach:
         edited.ReplaceAtom(site.oxygen, Chem.Atom(7))
-    edited.AddBond(site.index if benzoyl else site.oxygen, mol.GetNumAtoms(), Chem.BondType.SINGLE)
+    edited.AddBond(site.index if attach else site.oxygen, mol.GetNumAtoms(), Chem.BondType.SINGLE)
     Chem.SanitizeMol(edited)
     Chem.AssignStereochemistry(edited, cleanIt=True, force=True)
     return edited.GetMol()
@@ -36,6 +41,11 @@ def _verify(mol, site, template, expected):
         raise ValueError("模板未命中指定原子。")
     for idx in centers - {site.index}:
         copy.GetAtomWithIdx(idx).SetBoolProp("_protected", True)
+    if site.kind == "phosphate_monoester":
+        # Only the designated one of the two equivalent P–OH atoms leaves.
+        for atom in copy.GetAtomWithIdx(site.index).GetNeighbors():
+            if atom.GetTotalNumHs() == 1 and atom.GetIdx() != site.oxygen:
+                atom.SetBoolProp("_protected", True)
     inputs = [copy, *map(parse_smiles, template.reagent_smiles)]
     outcomes = reaction.RunReactants(tuple(inputs), maxProducts=3)
     if not outcomes or len(outcomes) > 2:
@@ -54,10 +64,28 @@ def _verify(mol, site, template, expected):
     return inputs[1:], list(map(parse_smiles, byproducts))
 
 
+def _evidence(mol, rule, sites, subset, smiles):
+    if rule.generalization not in {"unified_v1", "dnph_v1", "dansyl_v1"}:
+        return {}
+    info = {"priority": "未排序候选", "evidence_note": "仅有反应类别依据，未验证该结构的相对丰度。",
+            "evidence_doi": rule.doi[0]}
+    if rule.generalization == "unified_v1":
+        info["evidence_note"] = "Meng 等图 1，按官能团外推，未验证该底物的产物比例。"
+        if (len(sites) in {2, 3} and all(s.kind == "carboxyl" for s in sites)
+                and all(a.GetAtomicNum() in {6, 8} and not a.GetIsAromatic() for a in mol.GetAtoms())):
+            info.update(priority="文献条件优先候选" if len(subset) == len(sites) else "部分标记候选",
+                        evidence_note="该研究条件下二、三羧酸以完全标记为主。仅作类别提示，不代表本底物实测比例。")
+    for ref in rule.substrates:
+        if ("literature_mz" in ref and Chem.MolToSmiles(mol) == Chem.MolToSmiles(parse_smiles(ref["smiles"]))
+                and smiles == Chem.MolToSmiles(parse_smiles(ref["product_reference"]))):
+            info.update(priority="文献对照候选", evidence_note=ref["locator"],
+                        literature_ion=ref["ion"], literature_mz=ref["literature_mz"])
+    return info
+
+
 def enumerate_sites(original, rule, request, adducts, composition):
     rule.check_scope()
-    benzoyl = rule.generalization == "benzoyl_v1"
-    mol, sites = identify(original, benzoyl)
+    mol, sites = identify(original, rule.generalization)
     if request.target_atom_indices:
         raise OutsideScope("组合枚举不接受手动指定位点。")
 
@@ -70,10 +98,14 @@ def enumerate_sites(original, rule, request, adducts, composition):
         for subset in combinations(sites, count):
             inputs, waste, current = [original], [], mol
             for site in subset:
-                template = rule.oxo if site.kind in {"aldehyde", "ketone"} else rule
+                template = rule
+                if site.kind == "phosphate_monoester":
+                    template = rule.phosphate
+                elif site.kind in {"aldehyde", "ketone"} and rule.generalization != "dnph_v1":
+                    template = rule.oxo
                 if template is None:
-                    raise ValueError("缺少腙化模板。")
-                expected = _edit(current, site)
+                    raise ValueError("缺少位点反应模板。")
+                expected = _edit(current, site, rule.generalization)
                 reagent, side = _verify(current, site, template, expected)
                 inputs.extend(reagent)
                 waste.extend(side)
@@ -97,5 +129,6 @@ def enumerate_sites(original, rule, request, adducts, composition):
                 site_indices=indices, site_alternatives=[indices.copy()], inferred_group="+".join(s.kind for s in subset),
                 byproducts=[Chem.MolToSmiles(m) for m in waste], balance="核心净反应元素、电荷及精确质量守恒通过",
                 conditions=rule.conditions, doi=rule.doi, source_urls=rule.source_urls,
-                limitations=rule.limitations, reported_mrm="无核验通道", status="单步组合推断，非实测")
+                limitations=rule.limitations, reported_mrm="无核验通道", status="单步组合推断，非实测",
+                **_evidence(mol, rule, sites, subset, smiles))
     return list(result.values())

@@ -1,0 +1,55 @@
+version: 1
+rules:
+- id: unified_3nph_v1
+  name: 3NPH
+  reagent_id: 3nph
+  generalization: unified_v1
+  target_groups:
+  - carboxyl
+  - aldehyde
+  - ketone
+  - phosphate_monoester
+  reaction_smarts: '[C:1](=[O:2])[O;H1;+0:3].[N;H2:4][N;H1:5][c:6]1[cH:7][c:8]([N+:9](=[O:10])[O-:11])[cH:12][cH:13][cH:14]1.[CH3:15][CH2:16][N:17]=[C:18]=[N:19][CH2:20][CH2:21][CH2:22][N:23]([CH3:24])[CH3:25]>>[C:1](=[O:2])[NH:4][NH:5][c:6]1[cH:7][c:8]([N+:9](=[O:10])[O-:11])[cH:12][cH:13][cH:14]1.[CH3:15][CH2:16][NH:17][C:18](=[O:3])[NH:19][CH2:20][CH2:21][CH2:22][N:23]([CH3:24])[CH3:25]'
+  reagent_smiles:
+  - NNc1cccc([N+](=O)[O-])c1
+  - CCN=C=NCCCN(C)C
+  byproduct_smiles:
+  - CCNC(=O)NCCCN(C)C
+  oxo:
+    reaction_smarts: '[CX3:1]=[OX1:2].[NH2:3][NH:4][c:5]>>[C:1]=[N;H0:3][NH:4][c:5].[OH2:2]'
+    reagent_smiles:
+    - NNc1cccc([N+](=O)[O-])c1
+    byproduct_smiles:
+    - O
+  doi:
+  - 10.1021/acs.analchem.1c00767
+  - 10.1016/j.jchromb.2023.123719
+  - 10.1016/j.chroma.2026.467105
+  limitations:
+  - 中性磷酸单酯每个磷只计算一次标记。闭环糖不自动开链。
+  - 不标记共存酰胺、氨基、杂环氮和含硫基团，不排除竞争反应。不预测 E/Z、互变异构及产率。
+  - EDC 按游离碱核算，配对铵和羧酸根按中性形式处理。
+  substrates:
+  - name: 甘油磷酸骨架
+    smiles: OCC(O)COP(=O)(O)O
+    product_reference: OCC(O)COP(=O)(O)NNc1cc([N+](=O)[O-])ccc1
+    product_formula: C9H14N3O7P
+    reported_mrm: 未核验 MRM
+  version: 1
+  status: reviewed
+  executable: true
+  evidence_level: C
+  conditions:
+    scope: Meng 等图 1。醛酮形成腙，羧基和磷酸单酯按 EDC、吡啶参与的偶联推断。
+    study: 35 mM 3NPH，4 °C，30 min。仅作文献对照。
+  source_urls:
+  - https://doi.org/10.1021/acs.analchem.1c00767
+  - https://doi.org/10.1016/j.jchromb.2023.123719
+  - https://doi.org/10.1016/j.chroma.2026.467105
+  phosphate:
+    reaction_smarts: '[P:1](=[O:2])[O;H1;+0:3].[N;H2:4][N;H1:5][c:6]1[cH:7][c:8]([N+:9](=[O:10])[O-:11])[cH:12][cH:13][cH:14]1.[CH3:15][CH2:16][N:17]=[C:18]=[N:19][CH2:20][CH2:21][CH2:22][N:23]([CH3:24])[CH3:25]>>[P:1](=[O:2])[NH:4][NH:5][c:6]1[cH:7][c:8]([N+:9](=[O:10])[O-:11])[cH:12][cH:13][cH:14]1.[CH3:15][CH2:16][NH:17][C:18](=[O:3])[NH:19][CH2:20][CH2:21][CH2:22][N:23]([CH3:24])[CH3:25]'
+    reagent_smiles:
+    - NNc1cccc([N+](=O)[O-])c1
+    - CCN=C=NCCCN(C)C
+    byproduct_smiles:
+    - CCNC(=O)NCCCN(C)C
