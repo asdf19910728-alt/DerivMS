@@ -19,6 +19,7 @@ def _edit(mol, site: Site, profile):
     attach = site.oxygen < 0
     fragments = {
         "benzoyl_v1": "C(=O)c1ccccc1",
+        "dansyl_no_v1": "S(=O)(=O)c1cccc2c(N(C)C)cccc12",
         "dansyl_v1": "S(=O)(=O)c1cccc2c(N(C)C)cccc12",
         "dnph_v1": "Nc1c([N+](=O)[O-])cc([N+](=O)[O-])cc1",
     }
@@ -66,7 +67,7 @@ def _verify(mol, site, template, expected):
 
 
 def _evidence(mol, rule, sites, subset, smiles):
-    if rule.generalization not in {"unified_v1", "dnph_v1", "dansyl_v1"}:
+    if rule.generalization not in {"dansyl_no_v1", "unified_v1", "dnph_v1", "dansyl_v1"}:
         return {}
     info = {"priority": "未排序候选", "evidence_note": "仅有反应类别依据，未验证该结构的相对丰度。",
             "evidence_doi": rule.doi[0]}
@@ -79,6 +80,10 @@ def _evidence(mol, rule, sites, subset, smiles):
     for ref in rule.substrates:
         if ("literature_mz" in ref and Chem.MolToSmiles(mol) == Chem.MolToSmiles(parse_smiles(ref["smiles"]))
                 and smiles == Chem.MolToSmiles(parse_smiles(ref["product_reference"]))):
+            if rule.generalization == "dansyl_no_v1":
+                info["evidence_doi"] = "10.1021/acs.analchem.2c03461"
+                if info["evidence_doi"] not in rule.doi:
+                    raise ValueError("缺少双酚 A 对照文献。")
             info.update(priority="文献对照候选", evidence_note=ref["locator"],
                         literature_ion=ref["ion"], literature_mz=ref["literature_mz"])
     return info

@@ -1,0 +1,38 @@
+version: 1
+rules:
+- id: dansyl_no_v1
+  name: 丹磺酰氯
+  reagent_id: dansyl_no
+  generalization: dansyl_no_v1
+  target_groups:
+  - primary_amine
+  - secondary_amine
+  - phenol
+  reaction_smarts: '[N&H1,N&H2,O&H1;+0:1].[S:2](=[O:5])(=[O:6])([Cl:3])[c:4]>>[*:1][S:2](=[O:5])(=[O:6])[c:4].[ClH:3]'
+  reagent_smiles:
+  - ClS(=O)(=O)c1cccc2c(N(C)C)cccc12
+  byproduct_smiles:
+  - Cl
+  doi:
+  - 10.1021/ac900166a
+  - 10.1021/acs.analchem.2c03461
+  conditions:
+    scope: 未标记同位素的丹磺酰氯，伯仲胺与酚羟基
+  limitations:
+  - 按每个氮或酚氧一次标记。HCl 仅作净平衡，未预测选择性、水解及产率。
+  substrates:
+  - name: 双酚 A
+    smiles: CC(C)(c1ccc(O)cc1)c1ccc(O)cc1
+    product_reference: CC(C)(c3ccc(OS(=O)(=O)c1cccc2c(N(C)C)cccc12)cc3)c3ccc(OS(=O)(=O)c1cccc2c(N(C)C)cccc12)cc3
+    product_formula: C39H38N2O6S2
+    reported_mrm: 未核验 MRM
+    ion: '[M+H]+'
+    literature_mz: '695.2244'
+    locator: d-BPA 前体离子，表中 BPA 行
+  version: 1
+  status: reviewed
+  executable: true
+  evidence_level: C
+  source_urls:
+  - https://doi.org/10.1021/ac900166a
+  - https://doi.org/10.1021/acs.analchem.2c03461

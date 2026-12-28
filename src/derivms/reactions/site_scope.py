@@ -66,7 +66,7 @@ def identify(original, profile: str):
                     for a in n.GetNeighbors()) for n in c.GetNeighbors()):
             # Coexisting ester, not a free acid or ketone.
             continue
-        elif unified and carbons == 1 and any(n.GetAtomicNum() == 7 for n in c.GetNeighbors()):
+        elif (unified or profile == "dansyl_no_v1") and carbons == 1 and any(n.GetAtomicNum() == 7 for n in c.GetNeighbors()):
             # A carboxamide is neither an oxo target nor a free amine.
             ns = [n for n in c.GetNeighbors() if n.GetAtomicNum() == 7]
             if any(n.GetIsAromatic() or n.GetTotalValence() != 3 for n in ns):
@@ -135,12 +135,12 @@ def identify(original, profile: str):
         if not phenols or amines or oxo or acids:
             raise OutsideScope("本版丹磺酰氯限酚羟基，不处理共存胺、醛酮或羧基。")
         sites = phenols
-    elif profile == "benzoyl_v1":
+    elif profile in {"benzoyl_v1", "dansyl_no_v1"}:
         if oxo:
-            raise OutsideScope("含醛酮时暂不预测苯甲酰化。")
+            raise OutsideScope("含醛酮时暂不预测该试剂。")
         sites = amines + phenols
         if not sites:
-            raise OutsideScope("苯甲酰氯需要游离伯仲胺或酚羟基。")
+            raise OutsideScope("该试剂需要游离伯仲胺或酚羟基。")
     else:
         if not acids or len(oxo) > 1 or len(amines) > 1 or (amines and oxo):
             raise OutsideScope("需要羧基，最多共存一个醛酮或一个游离伯仲胺。")

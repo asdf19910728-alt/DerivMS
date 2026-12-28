@@ -31,3 +31,15 @@ def test_closed_controls():
     rows = predict("3nph", "COC1OC(CO)C(O)C(O)C1O", "OCC(O)C(O)C(O)C(O)CO", "OC1CCCO1",
                    "CC(=O)OC(=O)CC(=O)O", "OC1OC(O)C(O)C1O", "COP(=O)(O)OP(=O)(O)O")
     assert len(rows) == 6 and all(row["status"] == "不支持" for row in rows)
+
+
+def test_dansyl_n_and_o():
+    alanine, proline, *tyramine = predict("dansyl_no", "[NH3+]C(C)C(=O)[O-]", "O=C(O)C1CCCN1", "NCCc1ccc(O)cc1")
+    assert alanine["formula"] == "C15H18N2O4S" and proline["formula"] == "C17H20N2O4S"
+    assert alanine["smiles"] == Chem.MolToSmiles(Chem.MolFromSmiles("CC(NS(=O)(=O)c1cccc2c(N(C)C)cccc12)C(=O)O"))
+    assert [r["inferred_group"] for r in tyramine] == ["primary_amine", "phenol", "primary_amine+phenol"]
+    assert tyramine[-1]["formula"] == "C32H33N3O5S2"
+    assert all(not r["smiles"] for r in predict("dansyl_no", "CN(C)C", "CCO", "CC(N)=O"))
+    assert not predict("dansyl", "CCN")[0]["smiles"]
+    bpa = predict("dansyl_no", "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1")[-1]
+    assert bpa["literature_mz"] == "695.2244" and bpa["evidence_doi"] == "10.1021/acs.analchem.2c03461"

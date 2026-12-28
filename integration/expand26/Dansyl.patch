@@ -1,0 +1,97 @@
+--- a/src/derivms/reactions/reaction_registry.py
++++ b/src/derivms/reactions/reaction_registry.py
+@@ -11,5 +11,6 @@
+ 
+ 
+-SITE_RULES = {"3nph_sites_v1": "acid_sites_v1", "benzoyl_sites_v1": "benzoyl_v1",
++SITE_RULES = {"dansyl_no_v1": "dansyl_no_v1",
++              "3nph_sites_v1": "acid_sites_v1", "benzoyl_sites_v1": "benzoyl_v1",
+               "unified_3nph_v1": "unified_v1", "dnph_v1": "dnph_v1", "dansyl_phenol_v1": "dansyl_v1"}
+ 
+@@ -17,4 +18,6 @@
+ def catalog_id(value):
+     """Preserve historical IDs in snapshots, merge only for display and links."""
++    if value == "dansyl_no":
++        return "dansyl"
+     return "3nph_edc" if value in ("3nph", "3nph_edc_multi") else value
+ 
+@@ -44,10 +47,11 @@
+     source_urls: list[str] = Field(default_factory=list)
+     limitations: list[str] = Field(default_factory=list)
+-    generalization: Literal["monoacid_v1", "monoacid_v2", "monocarbonyl_v1", "acid_sites_v1", "benzoyl_v1", "unified_v1", "dnph_v1", "dansyl_v1"] | None = None
++    generalization: Literal["dansyl_no_v1", "monoacid_v1", "monoacid_v2", "monocarbonyl_v1", "acid_sites_v1", "benzoyl_v1", "unified_v1", "dnph_v1", "dansyl_v1"] | None = None
+     oxo: OxoTemplate | None = None
+     phosphate: OxoTemplate | None = None
+ 
+     def check_scope(self) -> None:
+-        sources = {"unified_v1": "10.1021/acs.analchem.1c00767", "dnph_v1": "10.1016/j.chroma.2023.464332",
++        sources = {"dansyl_no_v1": "10.1021/ac900166a",
++                   "unified_v1": "10.1021/acs.analchem.1c00767", "dnph_v1": "10.1016/j.chroma.2023.464332",
+                    "dansyl_v1": "10.1021/acs.analchem.2c03461"}
+         if self.generalization in sources:
+@@ -74,4 +78,5 @@
+             return
+         allowed = {
++            "dansyl_no_v1": ("dansyl_no_v1", "dansyl_no", ["primary_amine", "secondary_amine", "phenol"]),
+             "unified_v1": ("unified_3nph_v1", "3nph", ["carboxyl", "aldehyde", "ketone", "phosphate_monoester"]),
+             "dnph_v1": ("dnph_v1", "dnph", ["aldehyde", "ketone"]),
+--- a/rules/reagents.yaml
++++ b/rules/reagents.yaml
+@@ -5,5 +5,5 @@
+   - {id: 3nph_edc, name: 3NPH, status: 醛酮、羧基和中性磷酸单酯。羧基及磷酸单酯偶联条件含 EDC 和吡啶。最多三个位点, prediction_enabled: true}
+   - {id: dnph, name: DNPH, status: 2，4-二硝基苯肼。醛和酮生成腙, prediction_enabled: true}
+-  - {id: dansyl, name: 丹磺酰氯（DnsCl）, status: 酚羟基磺酰化。暂不预测氨基标记, prediction_enabled: true}
++  - {id: dansyl, name: 丹磺酰氯（DnsCl）, status: 脂肪伯仲胺及酚羟基，最多三处 N/O 标记, prediction_enabled: true}
+   - {id: dqmb, name: DQmB / diazo chemistry, status: 缩写与具体试剂结构待确认, prediction_enabled: false}
+   - {id: fmp_ts, name: FMP-TS, status: 待文献核验, prediction_enabled: false}
+--- a/tests/test_knowledge.py
++++ b/tests/test_knowledge.py
+@@ -48,9 +48,9 @@
+     graph = service.build_index(local)
+     assert not graph.warnings
+-    extra = {"3nph_sites_v1", "benzoyl_sites_v1", "unified_3nph_v1", "dnph_v1", "dansyl_phenol_v1"}
++    extra = {"3nph_sites_v1", "benzoyl_sites_v1", "unified_3nph_v1", "dnph_v1", "dansyl_phenol_v1", "dansyl_no_v1"}
+     assert len([p for p in graph.select("product") if p.payload["rule_id"] not in extra]) == 20
+     assert len([r for r in graph.select("rule") if r.payload["id"] not in extra]) == 3
+     assert {r.payload["id"] for r in graph.select("rule") if r.evidence == "C"} == extra
+-    assert len(graph.select("product")) == 25 and len(graph.select("rule")) == 8
++    assert len(graph.select("product")) == 26 and len(graph.select("rule")) == 9
+     rule = graph.entries["rule:3nph_edc_hydroxy_monoacid_v1"]
+     assert sum(p.payload["rule_id"] == rule.payload["id"] for p in graph.select("product")) == 2
+@@ -113,5 +113,5 @@
+     assert graph.rules_available and graph.select("rule")[0].payload["enabled"]
+     assert "doi:10.1016/j.chroma.2024.464872" in graph.entries
+-    assert len(graph.select("source")) == 12  # eleven distinct rule citations and a legacy row
++    assert len(graph.select("source")) == 13  # distinct rule citations and a legacy row
+ 
+ 
+@@ -179,5 +179,5 @@
+     view = AppTest.from_file("app/pages/02_knowledge_base.py").run(timeout=30)
+     assert not view.exception
+-    assert view.metric[3].value == "8" and view.metric[4].value == "1"
++    assert view.metric[3].value == "9" and view.metric[4].value == "1"
+     view.text_input(key="kb_query").set_value("method:demo").run(timeout=30)
+     assert view.selectbox(key="kb_item").value == "method:demo"
+@@ -261,5 +261,5 @@
+     monkeypatch.setattr(app.common, "sessions", fail)
+     view = AppTest.from_file("app/pages/02_knowledge_base.py").run(timeout=30)
+-    assert not view.exception and view.metric[0].value == "未知" and view.metric[3].value == "8"
++    assert not view.exception and view.metric[0].value == "未知" and view.metric[3].value == "9"
+     assert not any(b.label == "保存关联草稿" for b in view.button)
+     ai = AppTest.from_file("app/pages/03_ai_assistant.py").run(timeout=30)
+--- a/app/pages/01_derivatization.py
++++ b/app/pages/01_derivatization.py
+@@ -204,4 +204,6 @@
+             profile = old_reagent if old_reagent in ("3nph_edc", "3nph_edc_multi") else "3nph"
+             options = [profile if rid == "3nph_edc" else rid for rid in options]
++            if old_reagent != "dansyl":
++                options = ["dansyl_no" if rid == "dansyl" else rid for rid in options]
+         else:
+             old_reagent = catalog_id(old_reagent)
+@@ -212,4 +214,6 @@
+             if reaction_mode == modes[0] and reagent in ("3nph_edc", "3nph_edc_multi"):
+                 st.caption("沿用已保存的 3NPH 历史范围。如需新版范围，请切换到其他试剂后重新选择 3NPH。")
++            elif reaction_mode == modes[0] and reagent == "dansyl":
++                st.caption("沿用历史酚羟基范围。切换试剂后重新选择丹磺酰氯可使用新版范围。")
+             else:
+                 st.caption(next(r["status"] for r in catalog if r["id"] == catalog_id(reagent)))
