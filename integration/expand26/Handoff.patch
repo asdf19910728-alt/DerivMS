@@ -1,0 +1,63 @@
+--- a/PROJECT_STATUS.md
++++ b/PROJECT_STATUS.md
+@@ -59,2 +59,6 @@
+
+ 已统一 3NPH，扩展磷酸单酯、复杂氨基酸、DNPH 与丹磺酰氯，增加文献对照、优先候选和三种理论离子。全量 721 项通过。 最终三包 pending，未完成外审验收。 见[本批交接](docs/reviews/UNIFIED_2026-12-28.md)。
++
++## 2026-12-28 · 单步扩围和知识快照
++
++扩围单步预测，新增 Obsidian 只读快照。最终门禁 746 项通过。开发分支，未发布。 Claude 分包复审已执行，仍有 pending 和 changes_requested，整批未通过外审。 [本批记录](docs/reviews/EXPAND_2026-12-28.md)
+--- a/TASKS.md
++++ b/TASKS.md
+@@ -55,2 +55,6 @@
+
+ 本批 1–5 已落地。下一步优先复核待审包、增加逐结构文献实证，评估磷酸盐形式、糖的环链互变和丹磺酰氯对胺的适用范围。 最终三包 pending，未完成外审验收。 见[本批交接](docs/reviews/UNIFIED_2026-12-28.md)。
++
++## 2026-12-28 · 单步扩围和知识快照
++
++已实现中性核苷单磷酸、还原糖、共存酯、丹磺酰氯 N/O、FMOC-Cl、甲氧胺及 Markdown 互链。下一步先补实验与文献逐结构对照，补 11 个官能团及 2 个来源的真实关系，盐型与聚磷酸另需论证。 Claude 分包复审已执行，仍有 pending 和 changes_requested，整批未通过外审。 [本批记录](docs/reviews/EXPAND_2026-12-28.md)
+--- a/docs/HANDOFF.md
++++ b/docs/HANDOFF.md
+@@ -49,2 +49,6 @@
+
+ 新服务端口 8506，旧进程保留。使用项目解释器。样例及文献草稿在 data/reagent_library/2026-12-28/unified。原暂存区 51 文件保留，工作区有历史未提交部分，勿重复应用已接入的补丁。 最终三包 pending，未完成外审验收。 见[本批交接](reviews/UNIFIED_2026-12-28.md)。
++
++## 2026-12-28 · 单步扩围和知识快照
++
++新版使用 8507。data/reagent_library/2026-12-28/expanded 和 DerivMS-Obsidian 为本地样本。恢复时注意工作区与增量补丁，勿重复应用。旧版暂存内容仍保留。 Claude 分包复审已执行，仍有 pending 和 changes_requested，整批未通过外审。 [本批记录](reviews/EXPAND_2026-12-28.md)
+--- a/docs/DATA_CONTRACTS.md
++++ b/docs/DATA_CONTRACTS.md
+@@ -161,2 +161,6 @@
+
+ 新单步 ID 3nph，旧 3nph_edc 与 3nph_edc_multi 仍按原规则运行。知识目录统一关联 3nph_edc。priority、evidence_note、evidence_doi 和可选字符串 literature_mz、literature_ion 仅作文献对照。加合规则新增铵及正负氢脱水，默认正负氢。 最终三包 pending，未完成外审验收。 见[本批交接](reviews/UNIFIED_2026-12-28.md)。
++
++## 2026-12-28 · 单步扩围和知识快照
++
++单步 dansyl_no 对应目录 dansyl，历史单步 dansyl 仍只推断酚。FMOC-Cl 与甲氧胺使用 fmoc 和 methoxy。一般糖磷酸开链与闭环候选可同质量，按结构区分。Markdown 为单向静态导出，非保存格式。隐藏步骤只保留在当前会话。 Claude 分包复审已执行，仍有 pending 和 changes_requested，整批未通过外审。 [本批记录](reviews/EXPAND_2026-12-28.md)
+--- a/docs/DECISIONS.md
++++ b/docs/DECISIONS.md
+@@ -53,2 +53,6 @@
+
+ [ADR-0025](decisions/0025-unified-3nph.md) 单一 3NPH 展示、历史路由、规则和离子扩展。 最终三包 pending，未完成外审验收。 见[本批交接](reviews/UNIFIED_2026-12-28.md)。
++
++## 2026-12-28 · 单步扩围和知识快照
++
++[ADR-0026](decisions/0026-single-step.md) 单步扩围及 [ADR-0027](decisions/0027-obsidian.md) Markdown 快照。 Claude 分包复审已执行，仍有 pending 和 changes_requested，整批未通过外审。 [本批记录](reviews/EXPAND_2026-12-28.md)
+--- a/docs/TECH_DEBT.md
++++ b/docs/TECH_DEBT.md
+@@ -103,2 +103,6 @@
+
+ TD-006 仍开放。科学门禁适用现有 pytest 的 JUnit 输出，嵌套套件支持待核验。离子与科研基线包、界面与知识库包响应格式无效，反应引擎包输出截断。下次按更小的独立范围复审，不使用旧通过结论。 最终三包 pending，未完成外审验收。 见[本批交接](reviews/UNIFIED_2026-12-28.md)。
++
++## 2026-12-28 · 单步扩围和知识快照
++
++TD-006 保留。后续复核 JUnit 类封装覆盖、多文献 DOI 逐条绑定、常量变化与快照版本、导出性能、规则注入的可信边界、知识搜索截断提示及扩围科研测试是否纳入受保护清单。未经用户与独立审批不改基线。AppTest 可强触发禁用的空输入按钮，界面空库按钮经核实已禁用，后续补回调防御。 Claude 分包复审已执行，仍有 pending 和 changes_requested，整批未通过外审。 [本批记录](reviews/EXPAND_2026-12-28.md)
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -153,2 +153,6 @@
+
+ 新单步展示一个 3NPH，支持含醛酮、羧基及中性磷酸单酯的结构。新增 DNPH、丹磺酰氯、铵和脱水离子，区分理论质量与文献来源。 最终三包 pending，未完成外审验收。 见[本批交接](docs/reviews/UNIFIED_2026-12-28.md)。
++
++## 2026-12-28 · 单步扩围和知识快照
++
++扩展单步预测、修正试剂范围文案、保留隐藏步骤、支持 Obsidian 导出。无库迁移，无实验验证。 Claude 分包复审已执行，仍有 pending 和 changes_requested，整批未通过外审。 [本批记录](docs/reviews/EXPAND_2026-12-28.md)
