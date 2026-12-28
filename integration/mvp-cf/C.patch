@@ -1,0 +1,52 @@
+--- a/src/derivms/compounds/prediction_service.py
++++ b/src/derivms/compounds/prediction_service.py
+@@ -11,4 +11,5 @@
+ from derivms.reactions.reaction_engine import PredictionRequest, ReactionEngine, UnsupportedReaction
+ from derivms.reactions.reaction_registry import ReactionRule
++from derivms.reactions.routing import SubstrateRoutes
+
+
+@@ -37,4 +38,5 @@
+     cache = cache if cache is not None else PredictionCache()
+     contexts = {id(r): context_key(r, steps) for r in rules}
++    routes = SubstrateRoutes(bindings, step.get('reagent_id') if isinstance(step, dict) else None)
+     targets = design['targets']
+
+@@ -73,5 +75,10 @@
+             row['reason'] = '自定义位点备注尚不能转换为确定原子选择；请清空备注或恢复“待确认”使用核验位点。'
+         else:
+-            candidates = [(handle, r) for handle, r in bindings if r.reagent_id == step.get('reagent_id') and r.executable and r.status == 'reviewed']
++            try:
++                candidates = routes.select(target['smiles'])
++            except ValueError as exc:
++                row.update(status='规则校验失败', reason=str(exc))
++                finish(number - 1, [row])
++                continue
+             if not candidates:
+                 row['reason'] = '所选试剂暂无可执行的文献核验规则。'
+--- a/src/derivms/reactions/reaction_engine.py
++++ b/src/derivms/reactions/reaction_engine.py
+@@ -76,4 +76,8 @@
+         reference = next((s for s in rule.substrates if connectivity(parse_smiles(s['smiles'])) == connectivity(mol)), None)
+         if reference is None:
++            if rule.reagent_id == '3nph_edc':
++                raise UnsupportedReaction('结构不在白名单内。仅支持已核验的单羧酸，不推测多羧基、竞争羰基或未知骨架。')
++            if rule.reagent_id == 'pfbha':
++                raise UnsupportedReaction('未覆盖此结构。PFBHA 仅核验乙醛、苯甲醛、丙酮、2-丁酮。')
+             raise UnsupportedReaction('底物不在当前有证据的结构白名单内。')
+         reaction = rdChemReactions.ReactionFromSmarts(rule.reaction_smarts)
+@@ -83,5 +87,5 @@
+         sites = [match[0] for match in matches]
+         if len(sites) != 1 or (request.target_atom_indices and request.target_atom_indices != sites):
+-            raise UnsupportedReaction('当前规则只允许唯一已核验的羧基碳位点。')
++            raise UnsupportedReaction('当前规则只允许唯一已核验的目标碳位点。')
+         reactants = (mol, *(parse_smiles(s) for s in rule.reagent_smiles))
+         outcomes = reaction.RunReactants(reactants, maxProducts=request.max_products + 1)
+@@ -113,5 +117,6 @@
+                 'evidence_level': 'B' if specified_stereo else rule.evidence_level,
+                 'site_indices': sites, 'byproducts': [Chem.MolToSmiles(m) for m in outcome[1:]],
+-                'balance': '元素/电荷/质量守恒通过（EDC 游离碱核心净反应）',
++                'balance': ('元素/电荷/质量守恒通过（EDC 游离碱核心净反应）' if rule.reagent_id == '3nph_edc'
++                            else '元素/电荷/质量守恒通过（核心净反应）'),
+                 'conditions': rule.conditions, 'doi': rule.doi, 'source_urls': rule.source_urls,
+                 'limitations': rule.limitations, 'reported_mrm': reference['reported_mrm'],

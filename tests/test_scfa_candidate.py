@@ -56,7 +56,8 @@ def test_scfa_rejects_outside_scope(simulation, smiles):
 def test_scfa_isolated_ui(simulation, monkeypatch, tmp_path):
     factory = initialize_database(tmp_path / "simulation.db")
     monkeypatch.setattr(app.common, "sessions", lambda: factory)
-    rules = registry.load_reaction_rules() + [simulation]
+    # Reproduce ADR-0020 without also activating its overlapping successor.
+    rules = [r for r in registry.load_reaction_rules() if r.id != "3nph_edc_linear_acids_v1"] + [simulation]
     monkeypatch.setattr(registry, "load_reaction_rules", lambda: rules)
     ui = AppTest.from_file("app/pages/01_derivatization.py").run(timeout=30)
 
