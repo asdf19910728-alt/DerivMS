@@ -1,0 +1,31 @@
+--- a/app/pages/01_derivatization.py
++++ b/app/pages/01_derivatization.py
+@@ -48,5 +48,5 @@
+ st.title("衍生化设计")
+ st.caption("目标物与结构确认 → 单步或多步模式 → 逐步选择试剂与导出")
+-st.info("单步预测支持 3-NPH/EDC 的 16 种羧酸及 PFBHA 的 4 种醛酮。未覆盖的结构逐行说明。")
++st.info("单步预测按官能团匹配。3-NPH/EDC 识别游离羧基，PFBHA 识别醛基或酮基。优先使用参考结构，其他符合条件的底物标为 C 级推断。")
+ factory = sessions()
+ try:
+--- a/app/pages/04_settings.py
++++ b/app/pages/04_settings.py
+@@ -71,4 +71,4 @@
+     versions.append({"依赖": name, "版本": installed})
+ st.dataframe(versions, hide_index=True)
+-st.info("Phase 0/1 基础版，含批量方案设计及限定乳酸/乙醇酸及 14 种直链酸的 3-NPH/EDC 预测、4 种醛酮的 PFBHA 单步预测（非实测）。"
+-        "通用底物与连续反应预测、PyOpenMS、在线标识符检索及在线 AI 尚未启用。")
++st.info("Phase 0/1 基础版，单步 3-NPH/EDC 和 PFBHA 支持官能团推断（非实测）。原限定乳酸/乙醇酸等参考记录优先。"
++        "无范围限制的通用底物与连续反应预测、PyOpenMS、在线标识符检索及在线 AI 尚未启用。")
+--- a/rules/reagents.yaml
++++ b/rules/reagents.yaml
+@@ -1,7 +1,7 @@
+ version: 2
+-notes: 候选目录；只有明确的可执行规则及底物白名单可以预测，试剂名不代表任意底物适用。
++notes: 候选目录；仅可执行规则允许预测，参考结构优先，官能团外推为 C 级，试剂名不代表任意底物适用。
+ reagents:
+-  - {id: pfbha, name: PFBHA, status: 限定乙醛、苯甲醛、丙酮、2-丁酮单步肟醚化, prediction_enabled: true}
+-  - {id: 3nph_edc, name: 3-NPH + EDC, status: 限定乳酸/乙醇酸及 14 种直链饱和一元酸单步酰肼化, prediction_enabled: true}
++  - {id: pfbha, name: PFBHA, status: 单一醛基或酮基生成肟醚。多羰基和含氮底物暂不推断, prediction_enabled: true}
++  - {id: 3nph_edc, name: 3-NPH + EDC, status: 游离单羧基生成酰肼。多羧基、酮酸和含氮底物暂不推断, prediction_enabled: true}
+   - {id: dqmb, name: DQmB / diazo chemistry, status: 缩写与具体试剂结构待确认, prediction_enabled: false}
+   - {id: fmp_ts, name: FMP-TS, status: 待文献核验, prediction_enabled: false}

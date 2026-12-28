@@ -37,6 +37,8 @@ def show_product(row: dict, labels: list[str]) -> None:
         st.image(structure_svg(row["smiles"]), width="stretch")
         st.code(row["smiles"], language=None)
     with right:
+        if row.get("inferred_group"):
+            st.warning("C 级 · 官能团推断。未找到该底物的参考产物，以下结构需实验确认。")
         groups = detect_groups(row["input_smiles"])
         site, = row["site_indices"]
         names = [g["name"] for g in groups.values() if site in g["atom_indices"]]
