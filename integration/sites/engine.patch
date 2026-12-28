@@ -1,0 +1,66 @@
+--- a/src/derivms/reactions/reaction_engine.py
++++ b/src/derivms/reactions/reaction_engine.py
+@@ -10,6 +10,7 @@
+ from derivms.chemistry.structure_parser import parse_smiles
+ from derivms.chemistry.structure_validator import inspect_structure
+ from derivms.reactions.group_inference import OutsideScope, infer, prepare_amino_acid
++from derivms.reactions.site_products import enumerate_sites
+ from derivms.reactions.reaction_registry import ReactionRule, validate_rule_version
+
+
+@@ -75,6 +76,17 @@
+         for atom in mol.GetAtoms():
+             atom.SetAtomMapNum(0)
+         reference = next((s for s in rule.substrates if connectivity(parse_smiles(s['smiles'])) == connectivity(mol)), None)
++        if rule.id in {"3nph_sites_v1", "benzoyl_sites_v1"} or rule.generalization in {"acid_sites_v1", "benzoyl_v1"}:
++            try:
++                rows = enumerate_sites(mol, rule, request, self.adducts, composition)
++            except OutsideScope as exc:
++                raise UnsupportedReaction(str(exc)) from exc
++            if reference is not None and not any(
++                connectivity(parse_smiles(row["smiles"])) == connectivity(parse_smiles(reference["product_reference"]))
++                and row["formula"] == reference["product_formula"] for row in rows
++            ):
++                raise ValueError("组合产物与核验参考不符。")
++            return rows
+         candidate = None
+         if reference is None:
+             if rule.generalization is None:
+--- a/src/derivms/reactions/reaction_registry.py
++++ b/src/derivms/reactions/reaction_registry.py
+@@ -8,6 +8,12 @@
+     if type(value) is not int or value != 1:
+         raise ValueError("单条反应规则版本不受支持，停止预测。")
+     return value
++
++
++class OxoTemplate(BaseModel):
++    reaction_smarts: str
++    reagent_smiles: list[str]
++    byproduct_smiles: list[str]
+
+
+ class ReactionRule(BaseModel):
+@@ -28,12 +34,21 @@
+     substrates: list[dict] = Field(default_factory=list)
+     source_urls: list[str] = Field(default_factory=list)
+     limitations: list[str] = Field(default_factory=list)
+-    generalization: Literal["monoacid_v1", "monoacid_v2", "monocarbonyl_v1"] | None = None
++    generalization: Literal["monoacid_v1", "monoacid_v2", "monocarbonyl_v1", "acid_sites_v1", "benzoyl_v1"] | None = None
++    oxo: OxoTemplate | None = None
+
+     def check_scope(self) -> None:
++        required = {"3nph_sites_v1": "acid_sites_v1", "benzoyl_sites_v1": "benzoyl_v1"}
++        if self.id in required and (self.generalization != required[self.id] or self.evidence_level != "C"
++                                    or not self.doi or not self.limitations):
++            raise ValueError("组合模板缺少范围、C 级证据或限制。")
++        if (self.generalization == "acid_sites_v1") != (self.oxo is not None):
++            raise ValueError("组合规则与腙化模板不匹配。")
+         if self.generalization is None:
+             return
+         allowed = {
++            "acid_sites_v1": ("3nph_sites_v1", "3nph_edc_multi", ["carboxyl", "aldehyde", "ketone"]),
++            "benzoyl_v1": ("benzoyl_sites_v1", "benzoyl_chloride", ["primary_amine", "secondary_amine", "phenol"]),
+             "monoacid_v2": ("3nph_edc_linear_acids_v1", "3nph_edc", ["carboxyl"]),
+             "monoacid_v1": ("3nph_edc_linear_acids_v1", "3nph_edc", ["carboxyl"]),
+             "monocarbonyl_v1": ("pfbha_oxime_v1", "pfbha", ["aldehyde", "ketone"]),
