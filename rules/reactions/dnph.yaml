@@ -1,0 +1,35 @@
+version: 1
+rules:
+- id: dnph_v1
+  name: DNPH
+  reagent_id: dnph
+  generalization: dnph_v1
+  target_groups:
+  - aldehyde
+  - ketone
+  reaction_smarts: '[CX3:1]=[OX1:2].[NH2:3][NH:4][c:5]>>[C:1]=[N;H0:3][NH:4][c:5].[OH2:2]'
+  reagent_smiles:
+  - NNc1ccc([N+](=O)[O-])cc1[N+](=O)[O-]
+  byproduct_smiles:
+  - O
+  doi:
+  - 10.1016/j.chroma.2023.464332
+  conditions:
+    scope: 未标记 2,4-二硝基苯肼与醛酮缩合
+  limitations:
+  - 不推断 C=N 的几何构型、转化率、离子响应或同位素内标。
+  substrates:
+  - name: 甲醛
+    smiles: C=O
+    product_reference: C=NNc1c([N+](=O)[O-])cc([N+](=O)[O-])cc1
+    product_formula: C7H6N4O4
+    reported_mrm: 未核验 MRM
+    ion: '[M-H]-'
+    literature_mz: '209.0316'
+    locator: DNPH-formaldehyde hydrazone，文献筛选下限，非实测校准值
+  version: 1
+  status: reviewed
+  executable: true
+  evidence_level: C
+  source_urls:
+  - https://doi.org/10.1016/j.chroma.2023.464332
