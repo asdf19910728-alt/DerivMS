@@ -1,0 +1,51 @@
+--- a/src/derivms/chemistry/adduct_calculator.py
++++ b/src/derivms/chemistry/adduct_calculator.py
+@@ -46,7 +46,12 @@
+                 or not isinstance(doc.get("adducts"), list) or not doc["adducts"]):
+             raise ValueError
+         pt = Chem.GetPeriodicTable()
++        water = 2 * pt.GetMostCommonIsotopeMass(1) + pt.GetMostCommonIsotopeMass(8)
++        ammonia = pt.GetMostCommonIsotopeMass(7) + 3 * pt.GetMostCommonIsotopeMass(1)
+         choices = {
++            "ammonium": ("[M+NH4]+", 1, ammonia + PROTON_MASS),
++            "proton_water_loss": ("[M+H-H2O]+", 1, PROTON_MASS - water),
++            "minus_proton_water_loss": ("[M-H-H2O]-", -1, -PROTON_MASS - water),
+             "proton": ("[M+H]+", 1, PROTON_MASS),
+             "minus_proton": ("[M-H]-", -1, -PROTON_MASS),
+             "two_protons": ("[M+2H]2+", 2, 2 * PROTON_MASS),
+@@ -77,15 +82,20 @@
+             raise ValueError("带电结构或多组分盐不能套用中性 M 的加合离子公式；请确认离子化组分。")
+         mass = calculate_mass(smiles)["monoisotopic_mass"]
+         hydrogen_count = sum(a.GetTotalNumHs() for a in mol.GetAtoms())
++        # A common-isotope loss must not consume labelled atoms.
++        light = [a.GetAtomicNum() for a in Chem.AddHs(mol).GetAtoms() if a.GetIsotope() == 0]
+         result = []
+         for name, charge, shift in rules.ions:
+             if charge < 0 and hydrogen_count < abs(charge):
++                continue
++            water_loss = name in {"[M+H-H2O]+", "[M-H-H2O]-"}
++            if water_loss and (8 not in light or light.count(1) < (2 if charge > 0 else 3)):
+                 continue
+             mz = (mass + shift) / abs(charge)
+             if not math.isfinite(mz) or mz <= 0:
+                 raise ArithmeticError
+             result.append({"adduct": name, "charge": charge, "mz": mz,
+-                           "status": "仅理论质量，未判断离子形成能力"})
++                           "status": "理论中性丢失，未验证脱水" if water_loss else "仅理论质量，未判断离子形成能力"})
+         return result
+     except ValueError:
+         LOG.warning("加合离子输入或质量无效")
+--- a/tests/test_prediction_snapshot.py
++++ b/tests/test_prediction_snapshot.py
+@@ -81,7 +81,10 @@
+
+     monkeypatch.setattr(ReactionEngine, "predict", replace_after_first)
+     rows = predict_design(design, rules)
+-    assert rows[0]["adducts"] == rows[1]["adducts"] and len(rows[0]["adducts"]) == 6
++    assert rows[0]["adducts"] == rows[1]["adducts"] and len(rows[0]["adducts"]) == 9
++    assert [ion["adduct"] for ion in rows[0]["adducts"]] == [
++        "[M+H]+", "[M-H]-", "[M+Na]+", "[M+K]+", "[M+2H]2+", "[M-2H]2-",
++        "[M+NH4]+", "[M+H-H2O]+", "[M-H-H2O]-"]
+     assert {r["task_sha256"] for r in rows} == {initial}
+     fresh = predict_design(original, load_reaction_rules())
+     assert fresh[0]["task_sha256"] != initial and len(fresh[0]["adducts"]) == 1

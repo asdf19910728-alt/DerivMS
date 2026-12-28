@@ -7,3 +7,6 @@ adducts:
   - {name: '[M+K]+', charge: 1, addition: potassium_ion}
   - {name: '[M+2H]2+', charge: 2, addition: two_protons}
   - {name: '[M-2H]2-', charge: -2, addition: minus_two_protons}
+  - {name: '[M+NH4]+', charge: 1, addition: ammonium}
+  - {name: '[M+H-H2O]+', charge: 1, addition: proton_water_loss}
+  - {name: '[M-H-H2O]-', charge: -1, addition: minus_proton_water_loss}
