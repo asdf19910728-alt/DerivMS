@@ -19,6 +19,7 @@ rules:
   conditions:
     scope: 未标记同位素的丹磺酰氯，伯仲胺与酚羟基
   limitations:
+  - 共存中性胍基、脲、叔胺和芳杂环氮不作为游离胺标记，未排除竞争反应。
   - 按每个氮或酚氧一次标记。HCl 仅作净平衡，未预测选择性、水解及产率。
   substrates:
   - name: 双酚 A

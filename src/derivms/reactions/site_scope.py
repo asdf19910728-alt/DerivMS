@@ -20,8 +20,14 @@ def identify(original, profile: str):
     mol = prepare_amino_acid(original)
     # Explicit bracket hydrogens must not follow a mapped nucleophile into a product.
     mol = Chem.Mol(mol)
+    amine_scope = profile in {"dansyl_no_v1", "fmoc_v1", "acetyl_v1"}
     acids, oxo, amines, phenols = [], [], [], []
     accounted = set()
+    if amine_scope:
+        # These nitrogen atoms are not free amine sites. The separate
+        # heteroatom/charge guard below still applies to the entire molecule.
+        for match in mol.GetSubstructMatches(Chem.MolFromSmarts("[CX3](=[NX2])([NX3])[NX3]")):
+            accounted.update(match[1:])
     phosphates = []
     if unified or profile == "methoxy_v1":
         # Figure 1C, Meng et al. One replacement per phosphorus. The two
@@ -66,7 +72,9 @@ def identify(original, profile: str):
                     for a in n.GetNeighbors()) for n in c.GetNeighbors()):
             # Coexisting ester, not a free acid or ketone.
             continue
-        elif (unified or profile in {"dansyl_no_v1", "fmoc_v1"}) and carbons == 1 and any(n.GetAtomicNum() == 7 for n in c.GetNeighbors()):
+        elif amine_scope and sum(n.GetAtomicNum() == 7 for n in c.GetNeighbors()) == 2:
+            accounted.update(n.GetIdx() for n in c.GetNeighbors() if n.GetAtomicNum() == 7)
+        elif (unified or amine_scope) and carbons == 1 and any(n.GetAtomicNum() == 7 for n in c.GetNeighbors()):
             # A carboxamide is neither an oxo target nor a free amine.
             ns = [n for n in c.GetNeighbors() if n.GetAtomicNum() == 7]
             if any(n.GetIsAromatic() or n.GetTotalValence() != 3 for n in ns):
@@ -93,7 +101,9 @@ def identify(original, profile: str):
             sulfurs += 1
             continue
         if z == 7:
-            if unified and atom.GetIsAromatic():
+            if amine_scope and saturated and atom.GetDegree() == 3 and atom.GetTotalValence() == 3:
+                continue
+            if (unified or amine_scope) and atom.GetIsAromatic():
                 continue
             if (not saturated or atom.GetDegree() not in (1, 2) or atom.GetTotalValence() != 3
                     or atom.GetIsAromatic()):
