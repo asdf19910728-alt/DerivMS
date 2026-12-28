@@ -31,3 +31,22 @@ def test_vault_is_local_closed_and_repeatable():
             assert target + ".md" in pages
             if name != "00-Start.md":
                 assert "[[" + name[:-3] + "|" in pages[target + ".md"]
+
+
+def test_export_failure_stays_in_exchange(monkeypatch, tmp_path):
+    from streamlit.testing.v1 import AppTest
+
+    from app import common
+    from derivms.database.crud import initialize_database
+    from derivms.export import obsidian
+
+    def failed(_index):
+        raise ValueError("duplicate")
+
+    factory = initialize_database(tmp_path / "notes.db")
+    monkeypatch.setattr(common, "sessions", lambda: factory)
+    monkeypatch.setattr(obsidian, "export_vault", failed)
+    ui = AppTest.from_file("app/pages/02_knowledge_base.py").run(timeout=30)
+    assert not ui.exception and any("未能生成 Obsidian" in w.value for w in ui.warning)
+    assert any(b.label == "准备化合物导出" for b in ui.button)
+    assert not any("Obsidian" in b.label for b in ui.get("download_button"))

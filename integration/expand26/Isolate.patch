@@ -1,0 +1,14 @@
+--- a/app/pages/02_knowledge_base.py
++++ b/app/pages/02_knowledge_base.py
+@@ -32,5 +32,10 @@
+     st.dataframe([e.payload for e in index.select("group")], hide_index=True, width="stretch")
+ with exchange:
+-    st.download_button("下载 Obsidian 知识库", export_vault(index), "DerivMS-notes.zip", mime="application/zip")
++    try:
++        vault = export_vault(index)
++    except Exception:
++        st.warning("未能生成 Obsidian 知识库，请检查文献及规则字段。其他功能仍可使用。")
++    else:
++        st.download_button("下载 Obsidian 知识库", vault, "DerivMS-notes.zip", mime="application/zip")
+     st.caption("解压至新文件夹，在 Obsidian 打开为仓库，从 00-Start 开始。仅含规则与文献知识，不含个人记录，不回写。")
+ if not index.database_available:
