@@ -1,0 +1,46 @@
+--- a/tests/test_knowledge.py
++++ b/tests/test_knowledge.py
+@@ -48,6 +48,8 @@
+     graph = service.build_index(local)
+     assert not graph.warnings
+-    assert len(graph.select("product")) == 2
+-    rule, = graph.select("rule")
++    assert len(graph.select("product")) == 20
++    assert len(graph.select("rule")) == 3
++    rule = graph.entries["rule:3nph_edc_hydroxy_monoacid_v1"]
++    assert sum(p.payload["rule_id"] == rule.payload["id"] for p in graph.select("product")) == 2
+     assert rule.status == "reviewed" and rule.payload["enabled"]
+     assert graph.links[rule.key]["source:cited"] == "规则直接引用 DOI"
+@@ -107,9 +109,9 @@
+     assert graph.warnings and not graph.catalog_available and not graph.select("method")
+     assert graph.rules_available and graph.select("rule")[0].payload["enabled"]
+-    assert len(graph.select("source")) == 3  # two rule citations plus legacy database row
++    assert len(graph.select("source")) == 8  # seven distinct rule citations and a legacy row
+
+
+ def test_rule_failure_and_retirement(local, monkeypatch):
+-    rule, = service.load_reaction_rules()
++    rule, = [r for r in service.load_reaction_rules() if r.id == "3nph_edc_hydroxy_monoacid_v1"]
+     monkeypatch.setattr(service, "load_reaction_rules", lambda: [rule.model_copy(update={"status": "retired"})])
+     graph = service.build_index(local)
+@@ -173,5 +175,5 @@
+     view = AppTest.from_file("app/pages/02_knowledge_base.py").run(timeout=30)
+     assert not view.exception
+-    assert view.metric[3].value == "1" and view.metric[4].value == "1"
++    assert view.metric[3].value == "3" and view.metric[4].value == "1"
+     view.text_input(key="kb_query").set_value("method:demo").run(timeout=30)
+     assert view.selectbox(key="kb_item").value == "method:demo"
+@@ -231,5 +233,5 @@
+     path.write_text(path.read_text().replace("https://doi.org/", "http://dx.doi.org/"))
+     graph = service.build_index(local)
+-    assert graph.links["source:cited"][graph.select("rule")[0].key] == "规则直接引用 DOI"
++    assert graph.links["source:cited"]["rule:3nph_edc_hydroxy_monoacid_v1"] == "规则直接引用 DOI"
+
+
+@@ -255,5 +257,5 @@
+     monkeypatch.setattr(app.common, "sessions", fail)
+     view = AppTest.from_file("app/pages/02_knowledge_base.py").run(timeout=30)
+-    assert not view.exception and view.metric[0].value == "未知" and view.metric[3].value == "1"
++    assert not view.exception and view.metric[0].value == "未知" and view.metric[3].value == "3"
+     assert not any(b.label == "保存关联草稿" for b in view.button)
+     ai = AppTest.from_file("app/pages/03_ai_assistant.py").run(timeout=30)
