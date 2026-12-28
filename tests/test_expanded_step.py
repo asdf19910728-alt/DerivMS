@@ -57,7 +57,7 @@ def test_methoxy():
     assert [r["formula"] for r in rows] == ["C4H9NO", "C2H5NO", "C7H15NO6", "C4H10NO6P"]
     assert rows[2]["smiles"] == Chem.MolToSmiles(Chem.MolFromSmiles("CON=C(CO)C(O)C(O)C(O)CO"))
     assert rows[2]["inferred_group"] == "ketone" and "开链" in rows[2]["evidence_note"]
-    assert not any(r["smiles"] for r in predict("methoxy", "CC(=O)O", "CCO", "COC1OC(CO)C(O)C(O)C1O"))
+    assert not any(r["smiles"] for r in predict("methoxy", "CC(=O)O", "CC(N)=O", "CC(=O)OC", "CCO", "COC1OC(CO)C(O)C(O)C1O"))
 
 
 def test_dansyl_workflow(tmp_path, monkeypatch):
@@ -86,6 +86,15 @@ def test_dansyl_workflow(tmp_path, monkeypatch):
     control.set_value("dansyl_no").run(timeout=30)
     click("生成规则预测产物")
     assert ui.session_state["predictions"][0]["formula"] == "C15H18N2O4S"
+    ui.radio(key="reaction_mode").set_value("连续衍生化").run(timeout=30)
+    ui.selectbox(key="step_reagent_1").set_value("fmoc").run(timeout=30)
+    ui.text_input(key="step_condition_1").set_value("second").run(timeout=30)
+    ui.radio(key="reaction_mode").set_value("单步衍生化").run(timeout=30)
+    assert ui.selectbox(key="step_reagent_0").value == "dansyl_no"
+    assert len(ui.session_state["design"]["steps"]) == 1
+    ui.radio(key="reaction_mode").set_value("连续衍生化").run(timeout=30)
+    assert ui.selectbox(key="step_reagent_1").value == "fmoc"
+    assert ui.text_input(key="step_condition_1").value == "second"
 
 
 def test_explicit_hydrogen_and_inferred_atom_maps():
@@ -98,3 +107,15 @@ def test_explicit_hydrogen_and_inferred_atom_maps():
         assert row["smiles"] and row["inferred_group"]
         for smiles in [row["smiles"], *row["byproducts"]]:
             assert all(a.GetAtomMapNum() == 0 for a in Chem.MolFromSmiles(smiles).GetAtoms())
+
+
+def test_no_fallback_fragment():
+    from derivms.reactions.site_products import _edit
+    from derivms.reactions.site_scope import Site
+
+    with pytest.raises(ValueError, match="未登记"):
+        _edit(Chem.MolFromSmiles("CN"), Site(1, "primary_amine"), "unknown")
+    for key, s in [("3nph", "OC1OC(CO)C(O)C(O)C1O"), ("dnph", "CC=O"),
+                   ("dansyl_no", "CN"), ("fmoc", "CN"), ("methoxy", "CC=O")]:
+        row, = predict(key, s)
+        assert row["smiles"] and ":" not in row["smiles"]

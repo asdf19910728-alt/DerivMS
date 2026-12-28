@@ -1,0 +1,62 @@
+--- a/app/pages/01_derivatization.py
++++ b/app/pages/01_derivatization.py
+@@ -23,5 +23,5 @@
+     for key in list(st.session_state):
+         if key.startswith(("step_reagent_", "step_condition_", "step_sites_", "step_search_")) or key in (
+-            "reaction_mode", "step_count", "structure_confirm", "target_ids", "preview_target",
++            "step_memory", "product_ions", "reaction_mode", "step_count", "structure_confirm", "target_ids", "preview_target",
+             "output_ids", "include_structures", "project_name", "predictions", "prediction_key",
+             "product_ids", "include_product_structures", "preview_product"):
+@@ -40,4 +40,6 @@
+
+     def update(done, total):
++        if total <= 0:
++            return
+         if done == total or done % max(1, total // 100) == 0:
+             bar.progress(done / total, text=f"已处理 {done} / {total} 个目标")
+@@ -178,4 +180,15 @@
+     reaction_mode = st.radio("反应模式", modes, horizontal=True, key="reaction_mode",
+                              index=modes.index(design.get("mode", modes[0])))
++    previous_mode = design.get("mode", modes[0])
++    memory = st.session_state.setdefault("step_memory", {})
++    if previous_mode != reaction_mode:
++        for widget in list(st.session_state):
++            if widget.startswith(("step_condition_", "step_sites_", "step_reagent_", "step_search_")):
++                del st.session_state[widget]
++        if reaction_mode in memory:
++            design["steps"] = memory[reaction_mode]
++        elif reaction_mode == modes[0]:
++            design["steps"] = [{**s, "reagent_id": {"3nph_edc": "3nph", "dansyl": "dansyl_no"}.get(
++                s.get("reagent_id"), s.get("reagent_id"))} for s in design.get("steps", [])[:1]]
+     design["mode"] = reaction_mode
+     count = 1 if reaction_mode == modes[0] else st.number_input("反应步骤数（可增减）", 2, 10,
+@@ -191,5 +204,7 @@
+     labels = {r["id"]: r["name"] for r in catalog}
+     st.caption("每一步均提供完整试剂目录。输入片段、缩写或近似名称可将相近试剂排在前面，也可直接下拉选择；目录尚待文献核验。")
+-    saved_steps = design.get("steps", [])
++    saved_steps = memory.get(reaction_mode, design.get("steps", []))
++    if len(saved_steps) > count:
++        st.caption("隐藏步骤仅保留在当前会话。保存和预测只使用当前显示的步骤。")
+     steps = []
+     for index in range(int(count)):
+@@ -221,4 +236,5 @@
+         conditions = st.text_input(f"步骤 {index + 1} 条件备注", old.get("conditions_note", ""), key=f"step_condition_{index}")
+         steps.append({"reagent_id": reagent, "sites_note": sites, "conditions_note": conditions})
++    memory[reaction_mode] = steps + saved_steps[len(steps):]
+     design["steps"] = steps
+     design["reagents"] = list(dict.fromkeys(s["reagent_id"] for s in steps if s["reagent_id"]))
+@@ -258,5 +274,5 @@
+         st.stop()
+     if signature != st.session_state.get('prediction_key'):
+-        for key in ('predictions', 'product_ids', 'preview_product'):
++        for key in ('predictions', 'product_ids', 'preview_product', 'product_ions'):
+             st.session_state.pop(key, None)
+     cache = st.session_state.setdefault("prediction_cache", PredictionCache())
+@@ -274,4 +290,7 @@
+                     factory, design, rules, adducts, cache=cache, progress=update, resumable=resumable,
+                     on_start=lambda key: st.info("请记录检查点运行编号 " + key))
++                if not st.session_state["predictions"] or not st.session_state["predictions"][0].get("run_id"):
++                    st.session_state.pop("predictions", None)
++                    raise ValueError("运行记录不可用。")
+                 st.success("已保存运行 " + st.session_state["predictions"][0]["run_id"])
+             except (ValueError, OSError, RuntimeError, TypeError):
