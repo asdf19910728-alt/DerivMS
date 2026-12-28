@@ -119,3 +119,11 @@ def test_no_fallback_fragment():
                    ("dansyl_no", "CN"), ("fmoc", "CN"), ("methoxy", "CC=O")]:
         row, = predict(key, s)
         assert row["smiles"] and ":" not in row["smiles"]
+
+
+@pytest.mark.parametrize("key", ["benzoyl_chloride", "dansyl_no"])
+def test_terminal_phenol_after_protected_oxygen_matches(key):
+    left, right = predict(key, "O=C(O)C(O)C(O)Cc1ccc(O)cc1", "Oc1ccc(CC(O)C(O)C(=O)O)cc1")
+    assert left["smiles"] and left["smiles"] == right["smiles"]
+    assert left["inferred_group"] == "phenol" and right["site_indices"] == [0]
+    assert len(left["byproducts"]) == 1

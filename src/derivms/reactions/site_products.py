@@ -44,7 +44,10 @@ def _verify(mol, site, template, expected):
     if reaction is None or reaction.Validate()[1]:
         raise ValueError("多位点映射模板无效。")
     copy = Chem.Mol(mol)
-    centers = {m[0] for m in mol.GetSubstructMatches(reaction.GetReactantTemplate(0))}
+    matches = mol.GetSubstructMatches(reaction.GetReactantTemplate(0), uniquify=False, maxMatches=1001)
+    if len(matches) > 1000:
+        raise ValueError("位点映射数量超限，未返回部分结果。")
+    centers = {m[0] for m in matches}
     if site.index not in centers:
         raise ValueError("模板未命中指定原子。")
     for idx in centers - {site.index}:
@@ -55,7 +58,9 @@ def _verify(mol, site, template, expected):
             if atom.GetTotalNumHs() == 1 and atom.GetIdx() != site.oxygen:
                 atom.SetBoolProp("_protected", True)
     inputs = [copy, *map(parse_smiles, template.reagent_smiles)]
-    outcomes = reaction.RunReactants(tuple(inputs), maxProducts=3)
+    # RDKit caps raw template matches before filtering protected atoms.
+    # Include spectator matches, but still reject >2 actual outcomes below.
+    outcomes = reaction.RunReactants(tuple(inputs), maxProducts=max(3, len(matches)))
     if not outcomes or len(outcomes) > 2:
         raise ValueError("指定位置映射数量异常。")
     byproducts = sorted(Chem.MolToSmiles(parse_smiles(s)) for s in template.byproduct_smiles)
