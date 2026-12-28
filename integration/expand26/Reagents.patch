@@ -1,0 +1,96 @@
+--- a/src/derivms/reactions/reaction_registry.py
++++ b/src/derivms/reactions/reaction_registry.py
+@@ -11,5 +11,7 @@
+ 
+ 
+-SITE_RULES = {"dansyl_no_v1": "dansyl_no_v1",
++SITE_RULES = {"methoxy_v1": "methoxy_v1",
++              "fmoc_v1": "fmoc_v1",
++              "dansyl_no_v1": "dansyl_no_v1",
+               "3nph_sites_v1": "acid_sites_v1", "benzoyl_sites_v1": "benzoyl_v1",
+               "unified_3nph_v1": "unified_v1", "dnph_v1": "dnph_v1", "dansyl_phenol_v1": "dansyl_v1"}
+@@ -47,10 +49,12 @@
+     source_urls: list[str] = Field(default_factory=list)
+     limitations: list[str] = Field(default_factory=list)
+-    generalization: Literal["dansyl_no_v1", "monoacid_v1", "monoacid_v2", "monocarbonyl_v1", "acid_sites_v1", "benzoyl_v1", "unified_v1", "dnph_v1", "dansyl_v1"] | None = None
++    generalization: Literal["methoxy_v1", "fmoc_v1", "dansyl_no_v1", "monoacid_v1", "monoacid_v2", "monocarbonyl_v1", "acid_sites_v1", "benzoyl_v1", "unified_v1", "dnph_v1", "dansyl_v1"] | None = None
+     oxo: OxoTemplate | None = None
+     phosphate: OxoTemplate | None = None
+ 
+     def check_scope(self) -> None:
+-        sources = {"dansyl_no_v1": "10.1021/ac900166a",
++        sources = {"methoxy_v1": "10.1515/cclm.1978.16.2.145",
++                   "fmoc_v1": "10.1007/s00726-014-1837-5",
++                   "dansyl_no_v1": "10.1021/ac900166a",
+                    "unified_v1": "10.1021/acs.analchem.1c00767", "dnph_v1": "10.1016/j.chroma.2023.464332",
+                    "dansyl_v1": "10.1021/acs.analchem.2c03461"}
+@@ -78,4 +82,6 @@
+             return
+         allowed = {
++            "methoxy_v1": ("methoxy_v1", "methoxy", ["aldehyde", "ketone"]),
++            "fmoc_v1": ("fmoc_v1", "fmoc", ["primary_amine", "secondary_amine"]),
+             "dansyl_no_v1": ("dansyl_no_v1", "dansyl_no", ["primary_amine", "secondary_amine", "phenol"]),
+             "unified_v1": ("unified_3nph_v1", "3nph", ["carboxyl", "aldehyde", "ketone", "phosphate_monoester"]),
+--- a/rules/reagents.yaml
++++ b/rules/reagents.yaml
+@@ -13,2 +13,4 @@
+   - {id: tmt, name: TMT, status: 标签型号与结构待确认, prediction_enabled: false}
+   - {id: benzoyl_chloride, name: 苯甲酰氯, status: 伯胺、仲胺和酚羟基的 N/O 苯甲酰化，最多三个位点。脂肪醇不参与枚举, prediction_enabled: true}
++  - {id: fmoc, name: FMOC-Cl, status: 脂肪伯仲胺生成氨基甲酸酯，氨基酸以外为外推, prediction_enabled: true}
++  - {id: methoxy, name: 甲氧胺（MeOX）, status: 醛酮及单环还原糖开链候选，生成 O-甲基肟, prediction_enabled: true}
+--- a/tests/test_knowledge.py
++++ b/tests/test_knowledge.py
+@@ -48,9 +48,10 @@
+     graph = service.build_index(local)
+     assert not graph.warnings
+-    extra = {"3nph_sites_v1", "benzoyl_sites_v1", "unified_3nph_v1", "dnph_v1", "dansyl_phenol_v1", "dansyl_no_v1"}
++    extra = {"3nph_sites_v1", "benzoyl_sites_v1", "unified_3nph_v1", "dnph_v1", "dansyl_phenol_v1", "dansyl_no_v1",
++             "fmoc_v1", "methoxy_v1"}
+     assert len([p for p in graph.select("product") if p.payload["rule_id"] not in extra]) == 20
+     assert len([r for r in graph.select("rule") if r.payload["id"] not in extra]) == 3
+     assert {r.payload["id"] for r in graph.select("rule") if r.evidence == "C"} == extra
+-    assert len(graph.select("product")) == 26 and len(graph.select("rule")) == 9
++    assert len(graph.select("product")) == 28 and len(graph.select("rule")) == 11
+     rule = graph.entries["rule:3nph_edc_hydroxy_monoacid_v1"]
+     assert sum(p.payload["rule_id"] == rule.payload["id"] for p in graph.select("product")) == 2
+@@ -113,5 +114,5 @@
+     assert graph.rules_available and graph.select("rule")[0].payload["enabled"]
+     assert "doi:10.1016/j.chroma.2024.464872" in graph.entries
+-    assert len(graph.select("source")) == 13  # distinct rule citations and a legacy row
++    assert len(graph.select("source")) == 16  # distinct rule citations and a legacy row
+ 
+ 
+@@ -179,5 +180,5 @@
+     view = AppTest.from_file("app/pages/02_knowledge_base.py").run(timeout=30)
+     assert not view.exception
+-    assert view.metric[3].value == "9" and view.metric[4].value == "1"
++    assert view.metric[3].value == "11" and view.metric[4].value == "1"
+     view.text_input(key="kb_query").set_value("method:demo").run(timeout=30)
+     assert view.selectbox(key="kb_item").value == "method:demo"
+@@ -261,5 +262,5 @@
+     monkeypatch.setattr(app.common, "sessions", fail)
+     view = AppTest.from_file("app/pages/02_knowledge_base.py").run(timeout=30)
+-    assert not view.exception and view.metric[0].value == "未知" and view.metric[3].value == "9"
++    assert not view.exception and view.metric[0].value == "未知" and view.metric[3].value == "11"
+     assert not any(b.label == "保存关联草稿" for b in view.button)
+     ai = AppTest.from_file("app/pages/03_ai_assistant.py").run(timeout=30)
+--- a/tests/test_ui.py
++++ b/tests/test_ui.py
+@@ -86,6 +86,6 @@
+     assert app.selectbox(key="step_reagent_1").value == "3nph_edc"
+     options = app.selectbox(key="step_reagent_1").options
+-    assert len(options) == 11 and options.count("3NPH") == 1
+-    assert len([name for name in options if name not in {"DNPH", "丹磺酰氯（DnsCl）"}]) == 9
++    assert len(options) == 13 and options.count("3NPH") == 1
++    assert len([name for name in options if name not in {"DNPH", "丹磺酰氯（DnsCl）", "FMOC-Cl", "甲氧胺（MeOX）"}]) == 9
+     app.text_input(key="project_name").set_value("自定义科研项目标题").run(timeout=30)
+     click(app, "保存项目草稿")
+@@ -142,6 +142,6 @@
+     app.text_input(key="step_search_0").set_value("苯甲").run(timeout=30)
+     options = app.selectbox(key="step_reagent_0").options
+-    assert len(options) == 11 and options.count("3NPH") == 1
+-    assert len([name for name in options if name not in {"DNPH", "丹磺酰氯（DnsCl）"}]) == 9
++    assert len(options) == 13 and options.count("3NPH") == 1
++    assert len([name for name in options if name not in {"DNPH", "丹磺酰氯（DnsCl）", "FMOC-Cl", "甲氧胺（MeOX）"}]) == 9
+     app.selectbox(key="step_reagent_0").set_value("benzoyl_chloride").run(timeout=30)
+     click(app, "保存项目草稿")

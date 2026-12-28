@@ -1,0 +1,34 @@
+version: 1
+rules:
+- id: fmoc_v1
+  name: FMOC-Cl
+  reagent_id: fmoc
+  generalization: fmoc_v1
+  target_groups:
+  - primary_amine
+  - secondary_amine
+  doi:
+  - 10.1007/s00726-014-1837-5
+  - 10.1016/S0021-9673(01)89394-8
+  reaction_smarts: '[N;H1,H2;+0:1].[C:2](=[O:3])([Cl:4])[O:5]>>[N:1][C:2](=[O:3])[O:5].[ClH:4]'
+  reagent_smiles:
+  - O=C(Cl)OCC1c2ccccc2-c2ccccc21
+  byproduct_smiles:
+  - Cl
+  conditions:
+    scope: 脂肪伯仲胺生成氨基甲酸酯，氨基酸以外为外推
+  limitations:
+  - 每个氮一次，不推断羟基竞争及转化率。HCl 仅用于净平衡。
+  substrates:
+  - name: 甘氨酸
+    smiles: NCC(=O)O
+    product_reference: O=C(O)CNC(=O)OCC1c2ccccc2-c2ccccc21
+    product_formula: C17H15NO4
+    reported_mrm: 理论结构，未核验 MRM
+  version: 1
+  status: reviewed
+  executable: true
+  evidence_level: C
+  source_urls:
+  - https://doi.org/10.1007/s00726-014-1837-5
+  - https://doi.org/10.1016/S0021-9673(01)89394-8

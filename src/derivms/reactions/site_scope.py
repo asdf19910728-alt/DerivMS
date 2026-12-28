@@ -15,7 +15,7 @@ class Site:
 
 def identify(original, profile: str):
     unified = profile == "unified_v1"
-    dnph = profile == "dnph_v1"
+    dnph = profile in {"dnph_v1", "methoxy_v1"}
     dansyl = profile == "dansyl_v1"
     mol = prepare_amino_acid(original)
     # Explicit bracket hydrogens must not follow a mapped nucleophile into a product.
@@ -66,7 +66,7 @@ def identify(original, profile: str):
                     for a in n.GetNeighbors()) for n in c.GetNeighbors()):
             # Coexisting ester, not a free acid or ketone.
             continue
-        elif (unified or profile == "dansyl_no_v1") and carbons == 1 and any(n.GetAtomicNum() == 7 for n in c.GetNeighbors()):
+        elif (unified or profile in {"dansyl_no_v1", "fmoc_v1"}) and carbons == 1 and any(n.GetAtomicNum() == 7 for n in c.GetNeighbors()):
             # A carboxamide is neither an oxo target nor a free amine.
             ns = [n for n in c.GetNeighbors() if n.GetAtomicNum() == 7]
             if any(n.GetIsAromatic() or n.GetTotalValence() != 3 for n in ns):
@@ -112,7 +112,7 @@ def identify(original, profile: str):
             atom.SetNumExplicitHs(0)
             atom.SetNoImplicit(False)
     Chem.SanitizeMol(mol)
-    if len(acids) > 3 or sulfurs > 1 or alcohols + len(phenols) > (6 if unified else 3):
+    if len(acids) > 3 or sulfurs > 1 or alcohols + len(phenols) > (8 if profile == "methoxy_v1" else 6 if unified else 3):
         raise OutsideScope("超出羧基、硫醚或羟基数量限制。")
     if unified or profile == "methoxy_v1":
         from derivms.reactions.reducing_sugar import open_reducing_end
@@ -129,8 +129,12 @@ def identify(original, profile: str):
             raise OutsideScope("3NPH 需要游离羧基、醛酮或中性磷酸单酯。")
     elif dnph:
         if not oxo or amines:
-            raise OutsideScope("DNPH 需要醛酮，暂不处理共存游离胺。")
+            raise OutsideScope("该试剂需要醛酮，暂不处理共存游离胺。")
         sites = oxo
+    elif profile == "fmoc_v1":
+        if not amines or oxo:
+            raise OutsideScope("FMOC-Cl 需要脂肪伯仲胺，暂不处理共存醛酮。")
+        sites = amines
     elif dansyl:
         if not phenols or amines or oxo or acids:
             raise OutsideScope("本版丹磺酰氯限酚羟基，不处理共存胺、醛酮或羧基。")

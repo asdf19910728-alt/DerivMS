@@ -43,3 +43,46 @@ def test_dansyl_n_and_o():
     assert not predict("dansyl", "CCN")[0]["smiles"]
     bpa = predict("dansyl_no", "CC(C)(c1ccc(O)cc1)c1ccc(O)cc1")[-1]
     assert bpa["literature_mz"] == "695.2244" and bpa["evidence_doi"] == "10.1021/acs.analchem.2c03461"
+
+
+def test_fmoc():
+    rows = predict("fmoc", "NCC(=O)O", "O=C(O)C1CCCN1", "CCN", "NC(=O)CC(N)C(=O)O")
+    assert [r["formula"] for r in rows] == ["C17H15NO4", "C20H19NO4", "C17H17NO2", "C19H18N2O5"]
+    assert rows[-1]["site_indices"] == [5]
+    assert all(not r["smiles"] for r in predict("fmoc", "CN(C)C", "CCO", "CC(N)=O", "Oc1ccccc1"))
+
+
+def test_methoxy():
+    rows = predict("methoxy", "CC(C)=O", "C=O", "OCC1OC(O)(CO)C(O)C1O", "O=CC(O)COP(=O)(O)O")
+    assert [r["formula"] for r in rows] == ["C4H9NO", "C2H5NO", "C7H15NO6", "C4H10NO6P"]
+    assert rows[2]["smiles"] == Chem.MolToSmiles(Chem.MolFromSmiles("CON=C(CO)C(O)C(O)C(O)CO"))
+    assert rows[2]["inferred_group"] == "ketone" and "开链" in rows[2]["evidence_note"]
+    assert not any(r["smiles"] for r in predict("methoxy", "CC(=O)O", "CCO", "COC1OC(CO)C(O)C(O)C1O"))
+
+
+def test_dansyl_workflow(tmp_path, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    from app import common
+    from derivms.database.crud import initialize_database
+
+    factory = initialize_database(tmp_path / "demo.db")
+    monkeypatch.setattr(common, "sessions", lambda: factory)
+    ui = AppTest.from_file("app/pages/01_derivatization.py").run(timeout=30)
+
+    def click(label):
+        next(b for b in ui.button if b.label == label).click().run(timeout=30)
+        assert not ui.exception
+
+    ui.radio[0].set_value("直接输入 SMILES").run(timeout=30)
+    next(t for t in ui.text_area if t.label == "SMILES").set_value("NC(C)C(=O)O").run(timeout=30)
+    click("读取并校验结构")
+    ui.checkbox(key="structure_confirm").check().run(timeout=30)
+    click("确认结构，选择反应模式")
+    click("配置每步试剂")
+    control = ui.selectbox(key="step_reagent_0")
+    for name in ("丹磺酰氯（DnsCl）", "FMOC-Cl", "甲氧胺（MeOX）"):
+        assert control.options.count(name) == 1
+    control.set_value("dansyl_no").run(timeout=30)
+    click("生成规则预测产物")
+    assert ui.session_state["predictions"][0]["formula"] == "C15H18N2O4S"

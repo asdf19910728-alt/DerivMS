@@ -1,0 +1,32 @@
+version: 1
+rules:
+- id: methoxy_v1
+  name: 甲氧胺（MeOX）
+  reagent_id: methoxy
+  generalization: methoxy_v1
+  target_groups:
+  - aldehyde
+  - ketone
+  doi:
+  - 10.1515/cclm.1978.16.2.145
+  reaction_smarts: '[CX3:1]=[OX1:2].[NH2:3][O:4][C:5]>>[C:1]=[N;H0:3][O:4][C:5].[OH2:2]'
+  reagent_smiles:
+  - NOC
+  byproduct_smiles:
+  - O
+  conditions:
+    scope: 醛酮及单环还原糖开链候选，生成 O-甲基肟
+  limitations:
+  - 按游离甲氧胺计算，糖以外为外推。不含后续乙酰化，不预测 E/Z 或平衡。
+  substrates:
+  - name: 丙酮
+    smiles: CC(=O)C
+    product_reference: CON=C(C)C
+    product_formula: C4H9NO
+    reported_mrm: 理论结构，未核验 MRM
+  version: 1
+  status: reviewed
+  executable: true
+  evidence_level: C
+  source_urls:
+  - https://doi.org/10.1515/cclm.1978.16.2.145

@@ -18,6 +18,8 @@ def _edit(mol, site: Site, profile):
     # can never become candidate sites in this step.
     attach = site.oxygen < 0
     fragments = {
+        "fmoc_v1": "C(=O)OCC1c2ccccc2-c2ccccc21",
+        "methoxy_v1": "OC",
         "benzoyl_v1": "C(=O)c1ccccc1",
         "dansyl_no_v1": "S(=O)(=O)c1cccc2c(N(C)C)cccc12",
         "dansyl_v1": "S(=O)(=O)c1cccc2c(N(C)C)cccc12",
@@ -67,7 +69,7 @@ def _verify(mol, site, template, expected):
 
 
 def _evidence(mol, rule, sites, subset, smiles):
-    if rule.generalization not in {"dansyl_no_v1", "unified_v1", "dnph_v1", "dansyl_v1"}:
+    if rule.generalization not in {"fmoc_v1", "methoxy_v1", "dansyl_no_v1", "unified_v1", "dnph_v1", "dansyl_v1"}:
         return {}
     info = {"priority": "未排序候选", "evidence_note": "仅有反应类别依据，未验证该结构的相对丰度。",
             "evidence_doi": rule.doi[0]}
@@ -109,7 +111,7 @@ def enumerate_sites(original, rule, request, adducts, composition):
                 template = rule
                 if site.kind == "phosphate_monoester":
                     template = rule.phosphate
-                elif site.kind in {"aldehyde", "ketone"} and rule.generalization != "dnph_v1":
+                elif site.kind in {"aldehyde", "ketone"} and rule.generalization not in {"dnph_v1", "methoxy_v1"}:
                     template = rule.oxo
                 if template is None:
                     raise ValueError("缺少位点反应模板。")
