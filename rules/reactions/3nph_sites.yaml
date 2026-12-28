@@ -1,0 +1,43 @@
+version: 1
+rules:
+- id: 3nph_sites_v1
+  name: 3-NPH/EDC 羧基酰肼与醛酮腙组合
+  reagent_id: 3nph_edc_multi
+  generalization: acid_sites_v1
+  target_groups:
+  - carboxyl
+  - aldehyde
+  - ketone
+  reaction_smarts: '[C:1](=[O:2])[O;H1;+0:3].[N;H2:4][N;H1:5][c:6]1[cH:7][c:8]([N+:9](=[O:10])[O-:11])[cH:12][cH:13][cH:14]1.[CH3:15][CH2:16][N:17]=[C:18]=[N:19][CH2:20][CH2:21][CH2:22][N:23]([CH3:24])[CH3:25]>>[C:1](=[O:2])[NH:4][NH:5][c:6]1[cH:7][c:8]([N+:9](=[O:10])[O-:11])[cH:12][cH:13][cH:14]1.[CH3:15][CH2:16][NH:17][C:18](=[O:3])[NH:19][CH2:20][CH2:21][CH2:22][N:23]([CH3:24])[CH3:25]'
+  reagent_smiles:
+  - NNc1cccc([N+](=O)[O-])c1
+  - CCN=C=NCCCN(C)C
+  byproduct_smiles:
+  - CCNC(=O)NCCCN(C)C
+  oxo:
+    reaction_smarts: '[CX3:1]=[OX1:2].[NH2:3][NH:4][c:5]>>[C:1]=[N;H0:3][NH:4][c:5].[OH2:2]'
+    reagent_smiles:
+    - NNc1cccc([N+](=O)[O-])c1
+    byproduct_smiles:
+    - O
+  doi:
+  - 10.1016/j.jchromb.2023.123719
+  - 10.1016/j.chroma.2026.467105
+  limitations:
+  - 仅预测酰肼和腙，不预测 E/Z、互变异构、竞争副反应或产物比例。
+  - EDC 按游离碱平衡，铵与羧酸根配对时按中性形式计算。
+  substrates:
+  - name: 丝氨酸
+    smiles: NC(CO)C(=O)O
+    product_reference: NC(CO)C(=O)NNc1cccc([N+](=O)[O-])c1
+    product_formula: C9H12N4O4
+    reported_mrm: 理论结构，无核验通道
+  version: 1
+  status: reviewed
+  executable: true
+  evidence_level: C
+  conditions:
+    scope: 单步候选组合，未验证条件与选择性
+  source_urls:
+  - https://doi.org/10.1016/j.jchromb.2023.123719
+  - https://doi.org/10.1016/j.chroma.2026.467105
