@@ -1,20 +1,20 @@
 --- a/src/derivms/reactions/reaction_registry.py
 +++ b/src/derivms/reactions/reaction_registry.py
 @@ -11,5 +11,6 @@
- 
- 
+
+
 -SITE_RULES = {"3nph_sites_v1": "acid_sites_v1", "benzoyl_sites_v1": "benzoyl_v1",
 +SITE_RULES = {"dansyl_no_v1": "dansyl_no_v1",
 +              "3nph_sites_v1": "acid_sites_v1", "benzoyl_sites_v1": "benzoyl_v1",
                "unified_3nph_v1": "unified_v1", "dnph_v1": "dnph_v1", "dansyl_phenol_v1": "dansyl_v1"}
- 
+
 @@ -17,4 +18,6 @@
  def catalog_id(value):
      """Preserve historical IDs in snapshots, merge only for display and links."""
 +    if value == "dansyl_no":
 +        return "dansyl"
      return "3nph_edc" if value in ("3nph", "3nph_edc_multi") else value
- 
+
 @@ -44,10 +47,11 @@
      source_urls: list[str] = Field(default_factory=list)
      limitations: list[str] = Field(default_factory=list)
@@ -22,7 +22,7 @@
 +    generalization: Literal["dansyl_no_v1", "monoacid_v1", "monoacid_v2", "monocarbonyl_v1", "acid_sites_v1", "benzoyl_v1", "unified_v1", "dnph_v1", "dansyl_v1"] | None = None
      oxo: OxoTemplate | None = None
      phosphate: OxoTemplate | None = None
- 
+
      def check_scope(self) -> None:
 -        sources = {"unified_v1": "10.1021/acs.analchem.1c00767", "dnph_v1": "10.1016/j.chroma.2023.464332",
 +        sources = {"dansyl_no_v1": "10.1021/ac900166a",
@@ -63,8 +63,8 @@
      assert "doi:10.1016/j.chroma.2024.464872" in graph.entries
 -    assert len(graph.select("source")) == 12  # eleven distinct rule citations and a legacy row
 +    assert len(graph.select("source")) == 13  # distinct rule citations and a legacy row
- 
- 
+
+
 @@ -179,5 +179,5 @@
      view = AppTest.from_file("app/pages/02_knowledge_base.py").run(timeout=30)
      assert not view.exception

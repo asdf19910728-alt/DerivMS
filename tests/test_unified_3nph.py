@@ -48,7 +48,13 @@ def test_phosphate_single_pn_and_oxophosphate():
     assert trio[-1]["formula"] == "C15H17N6O8P"
     sugar = predict("3nph", "O=P(O)(O)OCC1OC(O)C(O)C(O)C1O")
     cyclic, = [r for r in sugar if r["inferred_group"] == "phosphate_monoester"]
-    assert len(sugar) == 3
+    assert [(r["inferred_group"], r["site_indices"], r["formula"]) for r in sugar] == [
+        ("phosphate_monoester", [1], "C12H18N3O10P"),
+        ("aldehyde", [8], "C12H18N3O10P"),
+        ("phosphate_monoester+aldehyde", [1, 8], "C18H23N6O11P"),
+    ]
+    assert ["开链" in r["evidence_note"] for r in sugar] == [False, True, True]
+    assert [Chem.rdMolDescriptors.CalcNumRings(Chem.MolFromSmiles(r["smiles"])) for r in sugar] == [2, 1, 2]
     assert cyclic["formula"] == "C12H18N3O10P" and cyclic["site_indices"] == [1]
 
 

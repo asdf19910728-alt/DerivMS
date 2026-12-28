@@ -66,8 +66,11 @@ def show_product(row: dict, labels: list[str]) -> None:
             st.write(row["priority"])
             if row.get("conditions", {}).get("study"):
                 st.caption(row["conditions"]["study"])
-            st.caption(row["evidence_note"] + " · DOI " + row["evidence_doi"])
-        if row.get("literature_mz"):
+            if row.get("evidence_note"):
+                st.caption(row["evidence_note"])
+            if row.get("evidence_doi"):
+                st.caption("DOI " + row["evidence_doi"])
+        if row.get("literature_mz") and row.get("literature_ion"):
             st.write(f"文献对照 · {row['literature_ion']} {row['literature_mz']} m/z（非本样品实测）")
         st.write(f"产物 · {row['formula']} · {row['exact_mass']:.6f} Da")
         values = {a["adduct"]: a["mz"] for a in row["adducts"]}
@@ -77,4 +80,5 @@ def show_product(row: dict, labels: list[str]) -> None:
         st.caption("脱水是理论中性丢失。理论离子不保证实际检出。结构仅为规则预测，未验证收率或立体选择性。")
         for note in row["limitations"]:
             st.caption(note)
-        st.caption("文献 DOI · " + " · ".join(row["doi"]))
+        if row.get("doi"):
+            st.caption("文献 DOI · " + " · ".join(row["doi"]))

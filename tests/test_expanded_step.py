@@ -86,3 +86,15 @@ def test_dansyl_workflow(tmp_path, monkeypatch):
     control.set_value("dansyl_no").run(timeout=30)
     click("生成规则预测产物")
     assert ui.session_state["predictions"][0]["formula"] == "C15H18N2O4S"
+
+
+def test_explicit_hydrogen_and_inferred_atom_maps():
+    from derivms.chemistry.adduct_calculator import calculate_adducts
+
+    for implicit, explicit in [("N", "[H]N([H])[H]"), ("CCO", "[H]OC([H])([H])C")]:
+        assert calculate_adducts(implicit) == calculate_adducts(explicit)
+    for key, substrate in [("pfbha", "CCCCC(C)=O"), ("3nph_edc", "CC(C)C(=O)O")]:
+        row, = predict(key, substrate)
+        assert row["smiles"] and row["inferred_group"]
+        for smiles in [row["smiles"], *row["byproducts"]]:
+            assert all(a.GetAtomMapNum() == 0 for a in Chem.MolFromSmiles(smiles).GetAtoms())

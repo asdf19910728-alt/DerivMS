@@ -1,0 +1,24 @@
+--- a/app/pages/01_derivatization.py
++++ b/app/pages/01_derivatization.py
+@@ -48,5 +48,5 @@
+ st.title("衍生化设计")
+ st.caption("目标物与结构确认 → 单步或多步模式 → 逐步选择试剂与导出")
+-st.info("单步预测 · 3NPH 识别醛酮、羧基和中性磷酸单酯。DNPH 与 PFBHA 用于醛酮，苯甲酰氯用于伯仲胺和酚，丹磺酰氯用于酚。")
++st.info("单步预测 · 3NPH 识别醛酮、羧基和中性磷酸单酯。DNPH、PFBHA 与甲氧胺用于醛酮。3NPH 和甲氧胺可推断部分还原糖开链产物。FMOC-Cl 用于脂肪伯仲胺，苯甲酰氯与丹磺酰氯还可标记酚羟基。")
+ factory = sessions()
+ try:
+@@ -265,5 +265,5 @@
+         st.success("已清空计算缓存，已有结果保持不变。")
+     resumable = trace_enabled and st.checkbox("保存可恢复检查点（含原始输入与结果，仅限本机）")
+-    if st.button("生成规则预测产物", disabled=any(not s['reagent_id'] for s in steps)):
++    if st.button("生成规则预测产物", disabled=not design.get("targets") or any(not s['reagent_id'] for s in steps)):
+         st.session_state.pop("predictions", None)
+         st.session_state.pop("prediction_key", None)
+--- a/app/pages/04_settings.py
++++ b/app/pages/04_settings.py
+@@ -71,4 +71,4 @@
+     versions.append({"依赖": name, "版本": installed})
+ st.dataframe(versions, hide_index=True)
+-st.info("Phase 0/1 基础版，单步 3NPH、DNPH、PFBHA、苯甲酰氯与丹磺酰氯 支持官能团推断（非实测）。原限定乳酸/乙醇酸等参考记录优先。"
++st.info("Phase 0/1 基础版，单步 3NPH、DNPH、PFBHA、甲氧胺、FMOC-Cl、苯甲酰氯与丹磺酰氯支持官能团推断（非实测）。原限定乳酸/乙醇酸等参考记录优先。"
+         "无范围限制的通用底物与连续反应预测、PyOpenMS、在线标识符检索及在线 AI 尚未启用。")

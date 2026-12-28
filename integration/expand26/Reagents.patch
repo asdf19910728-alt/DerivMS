@@ -1,8 +1,8 @@
 --- a/src/derivms/reactions/reaction_registry.py
 +++ b/src/derivms/reactions/reaction_registry.py
 @@ -11,5 +11,7 @@
- 
- 
+
+
 -SITE_RULES = {"dansyl_no_v1": "dansyl_no_v1",
 +SITE_RULES = {"methoxy_v1": "methoxy_v1",
 +              "fmoc_v1": "fmoc_v1",
@@ -16,7 +16,7 @@
 +    generalization: Literal["methoxy_v1", "fmoc_v1", "dansyl_no_v1", "monoacid_v1", "monoacid_v2", "monocarbonyl_v1", "acid_sites_v1", "benzoyl_v1", "unified_v1", "dnph_v1", "dansyl_v1"] | None = None
      oxo: OxoTemplate | None = None
      phosphate: OxoTemplate | None = None
- 
+
      def check_scope(self) -> None:
 -        sources = {"dansyl_no_v1": "10.1021/ac900166a",
 +        sources = {"methoxy_v1": "10.1515/cclm.1978.16.2.145",
@@ -58,8 +58,8 @@
      assert "doi:10.1016/j.chroma.2024.464872" in graph.entries
 -    assert len(graph.select("source")) == 13  # distinct rule citations and a legacy row
 +    assert len(graph.select("source")) == 16  # distinct rule citations and a legacy row
- 
- 
+
+
 @@ -179,5 +180,5 @@
      view = AppTest.from_file("app/pages/02_knowledge_base.py").run(timeout=30)
      assert not view.exception
