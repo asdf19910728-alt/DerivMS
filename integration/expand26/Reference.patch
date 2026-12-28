@@ -1,0 +1,25 @@
+--- a/src/derivms/reactions/reaction_engine.py
++++ b/src/derivms/reactions/reaction_engine.py
+@@ -88,4 +88,8 @@
+                 raise ValueError("组合产物与核验参考不符。")
+             return rows
++        # Bracketed acid [OH] carries an explicit H into the mapped urea
++        # oxygen. Normalize the neutral representation on reference paths too.
++        if rule.reagent_id == "3nph_edc" and not any(a.GetFormalCharge() for a in mol.GetAtoms()):
++            mol = prepare_amino_acid(mol)
+         candidate = None
+         if reference is None:
+@@ -93,5 +97,5 @@
+                 raise UnsupportedReaction('底物不在当前有证据的结构白名单内。')
+             try:
+-                if rule.generalization == "monoacid_v2":
++                if rule.generalization == "monoacid_v2" and any(a.GetFormalCharge() for a in mol.GetAtoms()):
+                     mol = prepare_amino_acid(mol)
+                 candidate = infer(mol, rule)
+@@ -137,5 +141,5 @@
+                 'mass_delta': info.exact_mass - calculate_mass(request.smiles)['monoisotopic_mass'],
+                 'adducts': calculate_adducts(product_smiles, snapshot=self.adducts), 'rule_id': rule.id, 'rule_version': rule.version,
+-                'evidence_level': 'B' if specified_stereo else rule.evidence_level,
++                'evidence_level': 'B' if specified_stereo and rule.evidence_level == 'A' else rule.evidence_level,
+                 'site_indices': sites, 'byproducts': [Chem.MolToSmiles(m) for m in outcome[1:]],
+                 'balance': ('元素/电荷/质量守恒通过（EDC 游离碱核心净反应）' if rule.reagent_id == '3nph_edc'
