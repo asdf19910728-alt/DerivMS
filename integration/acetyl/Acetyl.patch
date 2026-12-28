@@ -1,0 +1,92 @@
+--- a/rules/reagents.yaml
++++ b/rules/reagents.yaml
+@@ -8,5 +8,5 @@
+   - {id: dqmb, name: DQmB / diazo chemistry, status: 缩写与具体试剂结构待确认, prediction_enabled: false}
+   - {id: fmp_ts, name: FMP-TS, status: 待文献核验, prediction_enabled: false}
+-  - {id: acetic_anhydride, name: 乙酸酐, status: 待文献核验, prediction_enabled: false}
++  - {id: acetic_anhydride, name: 乙酸酐, status: 无水假设下标记醇、酚、脂肪伯仲胺和苯环芳香伯胺。最多六处，碱性水相不适用醇标记, prediction_enabled: true}
+   - {id: bromoacetic_anhydride, name: 溴乙酸酐, status: 待文献核验, prediction_enabled: false}
+   - {id: bromobenzoic_anhydride, name: 4-溴苯甲酸酐, status: 待文献核验, prediction_enabled: false}
+--- a/src/derivms/reactions/reaction_registry.py
++++ b/src/derivms/reactions/reaction_registry.py
+@@ -11,5 +11,6 @@
+
+
+-SITE_RULES = {"methoxy_v1": "methoxy_v1",
++SITE_RULES = {"acetyl_v1": "acetyl_v1",
++              "methoxy_v1": "methoxy_v1",
+               "fmoc_v1": "fmoc_v1",
+               "dansyl_no_v1": "dansyl_no_v1",
+@@ -49,10 +50,11 @@
+     source_urls: list[str] = Field(default_factory=list)
+     limitations: list[str] = Field(default_factory=list)
+-    generalization: Literal["methoxy_v1", "fmoc_v1", "dansyl_no_v1", "monoacid_v1", "monoacid_v2", "monocarbonyl_v1", "acid_sites_v1", "benzoyl_v1", "unified_v1", "dnph_v1", "dansyl_v1"] | None = None
++    generalization: Literal["acetyl_v1", "methoxy_v1", "fmoc_v1", "dansyl_no_v1", "monoacid_v1", "monoacid_v2", "monocarbonyl_v1", "acid_sites_v1", "benzoyl_v1", "unified_v1", "dnph_v1", "dansyl_v1"] | None = None
+     oxo: OxoTemplate | None = None
+     phosphate: OxoTemplate | None = None
+
+     def check_scope(self) -> None:
+-        sources = {"methoxy_v1": "10.1515/cclm.1978.16.2.145",
++        sources = {"acetyl_v1": "10.1016/1056-8719(94)90076-0",
++                   "methoxy_v1": "10.1515/cclm.1978.16.2.145",
+                    "fmoc_v1": "10.1007/s00726-014-1837-5",
+                    "dansyl_no_v1": "10.1021/ac900166a",
+@@ -82,4 +84,6 @@
+             return
+         allowed = {
++            "acetyl_v1": ("acetyl_v1", "acetic_anhydride",
++                          ["alcohol", "phenol", "primary_amine", "secondary_amine", "aromatic_amine"]),
+             "methoxy_v1": ("methoxy_v1", "methoxy", ["aldehyde", "ketone"]),
+             "fmoc_v1": ("fmoc_v1", "fmoc", ["primary_amine", "secondary_amine"]),
+--- a/tests/test_knowledge.py
++++ b/tests/test_knowledge.py
+@@ -49,9 +49,9 @@
+     assert not graph.warnings
+     extra = {"3nph_sites_v1", "benzoyl_sites_v1", "unified_3nph_v1", "dnph_v1", "dansyl_phenol_v1", "dansyl_no_v1",
+-             "fmoc_v1", "methoxy_v1"}
++             "fmoc_v1", "methoxy_v1", "acetyl_v1"}
+     assert len([p for p in graph.select("product") if p.payload["rule_id"] not in extra]) == 20
+     assert len([r for r in graph.select("rule") if r.payload["id"] not in extra]) == 3
+     assert {r.payload["id"] for r in graph.select("rule") if r.evidence == "C"} == extra
+-    assert len(graph.select("product")) == 28 and len(graph.select("rule")) == 11
++    assert len(graph.select("product")) == 29 and len(graph.select("rule")) == 12
+     rule = graph.entries["rule:3nph_edc_hydroxy_monoacid_v1"]
+     assert sum(p.payload["rule_id"] == rule.payload["id"] for p in graph.select("product")) == 2
+@@ -114,5 +114,5 @@
+     assert graph.rules_available and graph.select("rule")[0].payload["enabled"]
+     assert "doi:10.1016/j.chroma.2024.464872" in graph.entries
+-    assert len(graph.select("source")) == 16  # distinct rule citations and a legacy row
++    assert len(graph.select("source")) == 18  # distinct rule citations and a legacy row
+
+
+@@ -180,5 +180,5 @@
+     view = AppTest.from_file("app/pages/02_knowledge_base.py").run(timeout=30)
+     assert not view.exception
+-    assert view.metric[3].value == "11" and view.metric[4].value == "1"
++    assert view.metric[3].value == "12" and view.metric[4].value == "1"
+     view.text_input(key="kb_query").set_value("method:demo").run(timeout=30)
+     assert view.selectbox(key="kb_item").value == "method:demo"
+@@ -262,5 +262,5 @@
+     monkeypatch.setattr(app.common, "sessions", fail)
+     view = AppTest.from_file("app/pages/02_knowledge_base.py").run(timeout=30)
+-    assert not view.exception and view.metric[0].value == "未知" and view.metric[3].value == "11"
++    assert not view.exception and view.metric[0].value == "未知" and view.metric[3].value == "12"
+     assert not any(b.label == "保存关联草稿" for b in view.button)
+     ai = AppTest.from_file("app/pages/03_ai_assistant.py").run(timeout=30)
+--- a/app/pages/01_derivatization.py
++++ b/app/pages/01_derivatization.py
+@@ -50,5 +50,5 @@
+ st.title("衍生化设计")
+ st.caption("目标物与结构确认 → 单步或多步模式 → 逐步选择试剂与导出")
+-st.info("单步预测 · 3NPH 识别醛酮、羧基和中性磷酸单酯。DNPH、PFBHA 与甲氧胺用于醛酮。3NPH 和甲氧胺可推断部分还原糖开链产物。FMOC-Cl 用于脂肪伯仲胺，苯甲酰氯与丹磺酰氯还可标记酚羟基。")
++st.info("单步预测 · 乙酸酐按无水条件标记醇、酚和适用胺。3NPH 识别醛酮、羧基和中性磷酸单酯。DNPH、PFBHA 与甲氧胺用于醛酮。3NPH 和甲氧胺可推断部分还原糖开链产物。FMOC-Cl 用于脂肪伯仲胺，苯甲酰氯与丹磺酰氯还可标记酚羟基。")
+ factory = sessions()
+ try:
+--- a/app/pages/04_settings.py
++++ b/app/pages/04_settings.py
+@@ -71,4 +71,4 @@
+     versions.append({"依赖": name, "版本": installed})
+ st.dataframe(versions, hide_index=True)
+-st.info("Phase 0/1 基础版，单步 3NPH、DNPH、PFBHA、甲氧胺、FMOC-Cl、苯甲酰氯与丹磺酰氯支持官能团推断（非实测）。原限定乳酸/乙醇酸等参考记录优先。"
++st.info("Phase 0/1 基础版，单步乙酸酐、3NPH、DNPH、PFBHA、甲氧胺、FMOC-Cl、苯甲酰氯与丹磺酰氯支持官能团推断（非实测）。原限定乳酸/乙醇酸等参考记录优先。"
+         "无范围限制的通用底物与连续反应预测、PyOpenMS、在线标识符检索及在线 AI 尚未启用。")

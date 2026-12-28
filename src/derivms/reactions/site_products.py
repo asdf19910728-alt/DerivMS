@@ -18,6 +18,7 @@ def _edit(mol, site: Site, profile):
     # can never become candidate sites in this step.
     attach = site.oxygen < 0
     fragments = {
+        "acetyl_v1": "C(=O)C",
         "unified_v1": "Nc1cccc([N+](=O)[O-])c1",
         "acid_sites_v1": "Nc1cccc([N+](=O)[O-])c1",
         "fmoc_v1": "C(=O)OCC1c2ccccc2-c2ccccc21",
@@ -78,6 +79,11 @@ def _verify(mol, site, template, expected):
 
 
 def _evidence(mol, rule, sites, subset, smiles):
+    if rule.generalization == "acetyl_v1":
+        note = "无水乙酰化假设，未实测。"
+        if any(s.kind == "alcohol" for s in subset):
+            note += "含醇羟基标记，不适用于文献中的碱性水相条件。"
+        return {"priority": "未排序候选", "evidence_note": note, "evidence_doi": rule.doi[0]}
     if rule.generalization not in {"fmoc_v1", "methoxy_v1", "dansyl_no_v1", "unified_v1", "dnph_v1", "dansyl_v1"}:
         return {}
     info = {"priority": "未排序候选", "evidence_note": "仅有反应类别依据，未验证该结构的相对丰度。",

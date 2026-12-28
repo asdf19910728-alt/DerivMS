@@ -5,7 +5,8 @@ from derivms.chemistry.structure_validator import structure_svg
 from derivms.functional_groups.detector import detect_groups
 
 
-SITE_NAMES = {"carboxyl": "羧基", "aldehyde": "醛基", "ketone": "酮基", "primary_amine": "伯胺",
+SITE_NAMES = {"alcohol": "醇羟基", "aromatic_amine": "芳香胺",
+              "carboxyl": "羧基", "aldehyde": "醛基", "ketone": "酮基", "primary_amine": "伯胺",
               "secondary_amine": "仲胺", "phenol": "酚羟基", "phosphate_monoester": "磷酸单酯"}
 
 

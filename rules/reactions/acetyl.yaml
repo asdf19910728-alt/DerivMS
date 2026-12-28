@@ -1,0 +1,32 @@
+version: 1
+rules:
+- id: acetyl_v1
+  name: 乙酸酐
+  reagent_id: acetic_anhydride
+  generalization: acetyl_v1
+  target_groups: [alcohol, phenol, primary_amine, secondary_amine, aromatic_amine]
+  reaction_smarts: '[N&H1,N&H2,O&H1;+0:1].[C:2](=[O:3])([CH3:4])[O:5][C:6](=[O:7])[CH3:8]>>[*:1][C:2](=[O:3])[CH3:4].[OH:5][C:6](=[O:7])[CH3:8]'
+  reagent_smiles: ['CC(=O)OC(C)=O']
+  byproduct_smiles: ['CC(=O)O']
+  doi:
+  - 10.1016/1056-8719(94)90076-0
+  - 10.1111/j.1467-2494.1979.tb00213.x
+  conditions:
+    scope: 无水条件下的 O/N 乙酰化假设
+  limitations:
+  - 原文为 GC 或 GC-MS 方法，离子仅作理论参考。碱性水相不能照用醇标记。
+  - 苯环相连的芳香伯胺、糖环及复杂共存基团为类别外推，保持输入环型。不预测产率、选择性或竞争反应。
+  - 不枚举羧基、酰胺、胍基、脲和杂环氮。每个适用位点一次，最多六个位点。
+  substrates:
+  - name: 甘油
+    smiles: OCC(O)CO
+    product_reference: CC(=O)OCC(OC(C)=O)COC(C)=O
+    product_formula: C9H14O6
+    reported_mrm: 理论三乙酸酯，无核验通道
+  version: 1
+  status: reviewed
+  executable: true
+  evidence_level: C
+  source_urls:
+  - https://pubmed.ncbi.nlm.nih.gov/8068975/
+  - https://pubmed.ncbi.nlm.nih.gov/19467067/

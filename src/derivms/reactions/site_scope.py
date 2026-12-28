@@ -87,6 +87,8 @@ def identify(original, profile: str):
         else:
             raise OutsideScope("存在该试剂尚未覆盖的羰基环境，如酯或不符合范围的酰胺。")
     alcohols = sulfurs = 0
+    alcohol_sites = []
+    acetyl = profile == "acetyl_v1"
     for atom in mol.GetAtoms():
         i, z = atom.GetIdx(), atom.GetAtomicNum()
         if i in accounted or z not in (7, 8, 16):
@@ -105,15 +107,23 @@ def identify(original, profile: str):
                 continue
             if (unified or amine_scope) and atom.GetIsAromatic():
                 continue
-            if (not saturated or atom.GetDegree() not in (1, 2) or atom.GetTotalValence() != 3
+            if (acetyl and atom.GetDegree() == 1 and atom.GetTotalNumHs() == 2
+                    and atom.GetNeighbors()[0].GetIsAromatic()
+                    and any(all(mol.GetAtomWithIdx(j).GetAtomicNum() == 6 for j in ring)
+                            and len(ring) == 6 and atom.GetNeighbors()[0].GetIdx() in ring
+                            for ring in mol.GetRingInfo().AtomRings())):
+                amines.append(Site(i, "aromatic_amine"))
+            elif (not saturated or atom.GetDegree() not in (1, 2) or atom.GetTotalValence() != 3
                     or atom.GetIsAromatic()):
                 raise OutsideScope("氮仅支持饱和碳相连的游离伯仲胺。")
-            amines.append(Site(i, "primary_amine" if atom.GetDegree() == 1 else "secondary_amine"))
+            else:
+                amines.append(Site(i, "primary_amine" if atom.GetDegree() == 1 else "secondary_amine"))
         elif atom.GetTotalNumHs() == 1:
             if atom.GetNeighbors()[0].GetIsAromatic():
                 phenols.append(Site(i, "phenol"))
             elif saturated:
                 alcohols += 1
+                alcohol_sites.append(Site(i, "alcohol"))
             else:
                 raise OutsideScope("不支持烯醇。")
         elif atom.GetDegree() != 2:
@@ -122,7 +132,7 @@ def identify(original, profile: str):
             atom.SetNumExplicitHs(0)
             atom.SetNoImplicit(False)
     Chem.SanitizeMol(mol)
-    if len(acids) > 3 or sulfurs > 1 or alcohols + len(phenols) > (8 if profile == "methoxy_v1" else 6 if unified else 3):
+    if len(acids) > 3 or sulfurs > 1 or alcohols + len(phenols) > (8 if profile == "methoxy_v1" else 6 if unified or acetyl else 3):
         raise OutsideScope("超出羧基、硫醚或羟基数量限制。")
     if unified or profile == "methoxy_v1":
         from derivms.reactions.reducing_sugar import open_reducing_end
@@ -141,6 +151,10 @@ def identify(original, profile: str):
         if not oxo or amines:
             raise OutsideScope("该试剂需要醛酮，暂不处理共存游离胺。")
         sites = oxo
+    elif acetyl:
+        sites = amines + phenols + alcohol_sites
+        if not sites or oxo:
+            raise OutsideScope("乙酸酐需要游离醇、酚或适用的胺，暂不处理共存醛酮。")
     elif profile == "fmoc_v1":
         if not amines or oxo:
             raise OutsideScope("FMOC-Cl 需要脂肪伯仲胺，暂不处理共存醛酮。")
@@ -161,6 +175,8 @@ def identify(original, profile: str):
         sites = acids + oxo
     else:
         raise OutsideScope("未登记反应范围。")
-    if len(sites) > 3:
+    if acetyl and len(sites) > 6:
+        raise OutsideScope("乙酸酐单步最多六个位点，未截取部分产物。")
+    if not acetyl and len(sites) > 3:
         raise OutsideScope("本版每个底物最多枚举三个可反应位点，未截取部分产物。")
     return mol, sorted(sites)
