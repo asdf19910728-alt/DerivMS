@@ -1,0 +1,60 @@
+--- a/app/pages/01_derivatization.py
++++ b/app/pages/01_derivatization.py
+@@ -16,6 +16,6 @@
+ from derivms.export.design_export import export_design, export_structure_bundle
+ from derivms.reactions.reaction_registry import list_reagents, rank_reagents, load_reaction_rules
++from app.product_results import ion_columns, show_predictions, show_product
+ from derivms.chemistry.adduct_calculator import load_adducts
+-from derivms.chemistry.structure_validator import structure_svg
+
+
+@@ -48,5 +48,5 @@
+ st.title("衍生化设计")
+ st.caption("目标物与结构确认 → 单步或多步模式 → 逐步选择试剂与导出")
+-st.info("支持限定底物的单步规则预测：乳酸/乙醇酸 + 3-NPH/EDC。其他组合逐行说明，不支持的路径不生成产物。")
++st.info("单步预测支持 3-NPH/EDC 的 16 种羧酸及 PFBHA 的 4 种醛酮。未覆盖的结构逐行说明。")
+ factory = sessions()
+ try:
+@@ -60,4 +60,6 @@
+                 try:
+                     recovered = resume_prediction(factory, job_id.strip(), progress_display())
++                    if not recovered:
++                        raise ValueError("没有可恢复的结果。")
+                     st.success(f"已保存 {len(recovered)} 条，运行编号 {recovered[0]['run_id']}。请在历史中查看。")
+                 except (ValueError, RuntimeError, OSError, KeyError, TypeError):
+@@ -267,6 +269,5 @@
+     predictions = st.session_state.get('predictions', [])
+     if predictions:
+-        columns = ('name', 'status', 'reason', 'formula', 'exact_mass', 'evidence_level', 'rule_id')
+-        st.dataframe([{k: row.get(k) for k in columns} for row in predictions], hide_index=True, width='stretch')
++        labels_to_show = show_predictions(predictions)
+         products = {p['id']: p for p in predictions if p.get('smiles')}
+         if products:
+@@ -275,6 +276,5 @@
+             if chosen:
+                 preview_id = st.selectbox('查看预测产物结构', chosen, format_func=lambda i: products[i]['name'], key='preview_product')
+-                st.image(structure_svg(products[preview_id]['smiles']), width='stretch')
+-                st.caption('规则生成的产物连接图；不是输入结构，也不是用户实测结果。指定手性按输入保留，未证明反应无消旋。')
++                show_product(products[preview_id], labels_to_show)
+                 with st.expander('规则、守恒、理论离子与文献依据'):
+                     st.json(products[preview_id])
+@@ -282,9 +282,9 @@
+                 selected_products = [products[i] for i in chosen]
+                 if st.button('生成产物输出文件'):
+-                    st.download_button('下载产物 Excel', export_design(selected_products, attach, 'product'),
++                    st.download_button('下载产物 Excel', export_design(ion_columns(selected_products, labels_to_show), attach, 'product'),
+                                        'derivms-products.xlsx', on_click='ignore')
+                     if attach:
+                         st.download_button('下载产物结构 SVG / SDF', export_structure_bundle(selected_products, 'product'),
+                                            'derivms-products.zip', 'application/zip', on_click='ignore')
+-        st.download_button('下载全部预测状态（含不支持条目）', export_design(predictions, False, 'product'),
++        st.download_button('下载全部预测状态（含不支持条目）', export_design(ion_columns(predictions, labels_to_show), False, 'product'),
+                            'derivms-prediction-status.xlsx', on_click='ignore')
+--- a/app/pages/04_settings.py
++++ b/app/pages/04_settings.py
+@@ -71,4 +71,4 @@
+     versions.append({"依赖": name, "版本": installed})
+ st.dataframe(versions, hide_index=True)
+-st.info("Phase 0/1 基础版，含批量方案设计及限定乳酸/乙醇酸的单步 3-NPH/EDC 规则预测（非实测）。"
++st.info("Phase 0/1 基础版，含批量方案设计及限定乳酸/乙醇酸及 14 种直链酸的 3-NPH/EDC 预测、4 种醛酮的 PFBHA 单步预测（非实测）。"
+         "通用底物与连续反应预测、PyOpenMS、在线标识符检索及在线 AI 尚未启用。")
