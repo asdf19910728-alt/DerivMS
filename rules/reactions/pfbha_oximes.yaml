@@ -6,6 +6,7 @@ rules:
   status: reviewed
   executable: true
   reagent_id: pfbha
+  generalization: monocarbonyl_v1
   evidence_level: B
   target_groups:
   - aldehyde

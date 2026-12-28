@@ -15,12 +15,17 @@ from derivms.export.design_export import export_design
 from derivms.reactions.reaction_registry import load_reaction_rules
 
 
-def batch(reagent, *inputs):
+def batch(reagent, *inputs, reference_only=False):
     targets = [validate_target("sample", s, str(i)) for i, s in enumerate(inputs)]
     for target in targets:
         target["confirmed"] = True
     design = {"mode": "单步衍生化", "steps": [{"reagent_id": reagent}], "targets": targets}
-    return predict_design(design, load_reaction_rules())
+    rules = load_reaction_rules()
+    if reference_only:
+        # Replay the original ADR-0021 behavior without the optional ADR-0022 field.
+        for rule in rules:
+            rule.generalization = None
+    return predict_design(design, rules)
 
 
 def verify(row, expected, formula, counts):
@@ -70,7 +75,7 @@ def test_oximes(s, tail, c, h, nominal):
 def test_no_product_for_competition_salts_or_missing_evidence():
     acids = batch("3nph_edc", "C(=O)O", "O=C(O)c1ccccc1", "CC(C)C(=O)O", "CCCCCCC(=O)O",
                   "CC(=O)C(=O)O", "O=C(O)CCC(=O)O", "O=C(O)CC(O)(CC(=O)O)C(=O)O",
-                  "CCO", "CC(=O)[O-].[Na+]", "[13CH3]C(=O)O")
+                  "CCO", "CC(=O)[O-].[Na+]", "[13CH3]C(=O)O", reference_only=True)
     other = batch("pfbha", "CC(=O)O", "O=CC=O", "CC(=O)C(=O)O", "OCC(=O)O", "CCO")
     assert len(acids + other) == 15
     assert all(r["status"] == "不支持" and not r["smiles"] and "adducts" not in r for r in acids + other)

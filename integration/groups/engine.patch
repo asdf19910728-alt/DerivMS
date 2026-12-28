@@ -1,0 +1,97 @@
+--- a/src/derivms/compounds/prediction_service.py
++++ b/src/derivms/compounds/prediction_service.py
+@@ -95,5 +95,7 @@
+                             generated.append({**row, **product, 'name': row['name'] + ' · 产物',
+                                               'id': f"{target['id']}:{rule.id}:{index}",
+-                                            'reason': '按规则参考条件预测；自由文本条件备注未参与条件适用性判定。'})
++                                            'reason': ('按官能团推断，未逐底物验证条件和选择性。'
++                                                       if product.get('inferred_group') else
++                                                       '按规则参考条件预测；自由文本条件备注未参与条件适用性判定。')})
+                     except UnsupportedReaction as exc:
+                         errors.append(str(exc))
+--- a/src/derivms/reactions/reaction_engine.py
++++ b/src/derivms/reactions/reaction_engine.py
+@@ -10,4 +10,5 @@
+ from derivms.chemistry.structure_parser import parse_smiles
+ from derivms.chemistry.structure_validator import inspect_structure
++from derivms.reactions.group_inference import OutsideScope, infer
+ from derivms.reactions.reaction_registry import ReactionRule, validate_rule_version
+
+@@ -75,10 +76,12 @@
+             atom.SetAtomMapNum(0)
+         reference = next((s for s in rule.substrates if connectivity(parse_smiles(s['smiles'])) == connectivity(mol)), None)
++        candidate = None
+         if reference is None:
+-            if rule.reagent_id == '3nph_edc':
+-                raise UnsupportedReaction('结构不在白名单内。仅支持已核验的单羧酸，不推测多羧基、竞争羰基或未知骨架。')
+-            if rule.reagent_id == 'pfbha':
+-                raise UnsupportedReaction('未覆盖此结构。PFBHA 仅核验乙醛、苯甲醛、丙酮、2-丁酮。')
+-            raise UnsupportedReaction('底物不在当前有证据的结构白名单内。')
++            if rule.generalization is None:
++                raise UnsupportedReaction('底物不在当前有证据的结构白名单内。')
++            try:
++                candidate = infer(mol, rule)
++            except OutsideScope as exc:
++                raise UnsupportedReaction(str(exc)) from exc
+         reaction = rdChemReactions.ReactionFromSmarts(rule.reaction_smarts)
+         if reaction is None or reaction.Validate()[1]:
+@@ -88,4 +91,6 @@
+         if len(sites) != 1 or (request.target_atom_indices and request.target_atom_indices != sites):
+             raise UnsupportedReaction('当前规则只允许唯一已核验的目标碳位点。')
++        if candidate is not None and sites != [candidate.site]:
++            raise ValueError('官能团与模板位点不一致。')
+         reactants = (mol, *(parse_smiles(s) for s in rule.reagent_smiles))
+         outcomes = reaction.RunReactants(reactants, maxProducts=request.max_products + 1)
+@@ -103,6 +108,9 @@
+             product_smiles = Chem.MolToSmiles(outcome[0], isomericSmiles=True)
+             info = inspect_structure(product_smiles)
+-            if (connectivity(outcome[0]) != connectivity(parse_smiles(reference['product_reference']))
+-                    or info.formula != reference['product_formula']):
++            if candidate is not None:
++                if product_smiles != candidate.expected:
++                    raise ValueError('映射产物与官能团独立编辑结果不一致。')
++            elif reference is None or (connectivity(outcome[0]) != connectivity(parse_smiles(reference['product_reference']))
++                                       or info.formula != reference['product_formula']):
+                 raise ValueError('产物连接图或分子式与核验参考不符。')
+             before = sum(calculate_mass(Chem.MolToSmiles(m))['monoisotopic_mass'] for m in reactants)
+@@ -110,5 +118,5 @@
+             if abs(before - after) > 1e-6:
+                 raise ValueError('精确质量守恒验证失败。')
+-            specified_stereo = validate_scoped_stereo(mol, outcome[0])
++            specified_stereo = candidate is None and validate_scoped_stereo(mol, outcome[0])
+             result[product_smiles] = {
+                 'smiles': product_smiles, 'formula': info.formula, 'exact_mass': info.exact_mass,
+@@ -120,6 +128,8 @@
+                             else '元素/电荷/质量守恒通过（核心净反应）'),
+                 'conditions': rule.conditions, 'doi': rule.doi, 'source_urls': rule.source_urls,
+-                'limitations': rule.limitations, 'reported_mrm': reference['reported_mrm'],
++                'limitations': rule.limitations, 'reported_mrm': reference['reported_mrm'] if reference else '',
+                 'status': '规则预测，非用户实测',
+             }
++            if candidate is not None:
++                result[product_smiles].update(candidate.metadata())
+         return list(result.values())
+--- a/src/derivms/reactions/reaction_registry.py
++++ b/src/derivms/reactions/reaction_registry.py
+@@ -29,4 +29,15 @@
+     source_urls: list[str] = Field(default_factory=list)
+     limitations: list[str] = Field(default_factory=list)
++    generalization: Literal["monoacid_v1", "monocarbonyl_v1"] | None = None
++
++    def check_scope(self) -> None:
++        if self.generalization is None:
++            return
++        allowed = {
++            "monoacid_v1": ("3nph_edc_linear_acids_v1", "3nph_edc", ["carboxyl"]),
++            "monocarbonyl_v1": ("pfbha_oxime_v1", "pfbha", ["aldehyde", "ketone"]),
++        }
++        if allowed.get(self.generalization) != (self.id, self.reagent_id, self.target_groups):
++            raise ValueError("官能团推断范围与规则、试剂或目标基团不一致。")
+
+
+@@ -65,4 +76,5 @@
+         raise ValueError("反应规则 ID 重复，停止预测。")
+     for rule in rules:
++        rule.check_scope()
+         if rule.executable and rule.status == "reviewed":
+             required = ("smiles", "product_reference", "product_formula", "reported_mrm")
