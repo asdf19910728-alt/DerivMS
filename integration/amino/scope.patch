@@ -1,0 +1,48 @@
+--- a/rules/reagents.yaml
++++ b/rules/reagents.yaml
+@@ -2,7 +2,7 @@
+ notes: 候选目录；仅可执行规则允许预测，参考结构优先，官能团外推为 C 级，试剂名不代表任意底物适用。
+ reagents:
+   - {id: pfbha, name: PFBHA, status: 单一醛基或酮基生成肟醚。多羰基和含氮底物暂不推断, prediction_enabled: true}
+-  - {id: 3nph_edc, name: 3-NPH + EDC, status: 游离单羧基生成酰肼。多羧基、酮酸和含氮底物暂不推断, prediction_enabled: true}
++  - {id: 3nph_edc, name: 3-NPH + EDC, status: 单羧基生成酰肼。支持简单伯胺或仲胺氨基酸及其两性离子，保留氨基。多酸、酮酸和多胺待核验, prediction_enabled: true}
+   - {id: dqmb, name: DQmB / diazo chemistry, status: 缩写与具体试剂结构待确认, prediction_enabled: false}
+   - {id: fmp_ts, name: FMP-TS, status: 待文献核验, prediction_enabled: false}
+   - {id: acetic_anhydride, name: 乙酸酐, status: 待文献核验, prediction_enabled: false}
+--- a/src/derivms/reactions/reaction_engine.py
++++ b/src/derivms/reactions/reaction_engine.py
+@@ -9,7 +9,7 @@
+ from derivms.chemistry.exact_mass import calculate_mass
+ from derivms.chemistry.structure_parser import parse_smiles
+ from derivms.chemistry.structure_validator import inspect_structure
+-from derivms.reactions.group_inference import OutsideScope, infer
++from derivms.reactions.group_inference import OutsideScope, infer, prepare_amino_acid
+ from derivms.reactions.reaction_registry import ReactionRule, validate_rule_version
+
+
+@@ -80,6 +80,8 @@
+             if rule.generalization is None:
+                 raise UnsupportedReaction('底物不在当前有证据的结构白名单内。')
+             try:
++                if rule.generalization == "monoacid_v2":
++                    mol = prepare_amino_acid(mol)
+                 candidate = infer(mol, rule)
+             except OutsideScope as exc:
+                 raise UnsupportedReaction(str(exc)) from exc
+--- a/src/derivms/reactions/reaction_registry.py
++++ b/src/derivms/reactions/reaction_registry.py
+@@ -28,12 +28,13 @@
+     substrates: list[dict] = Field(default_factory=list)
+     source_urls: list[str] = Field(default_factory=list)
+     limitations: list[str] = Field(default_factory=list)
+-    generalization: Literal["monoacid_v1", "monocarbonyl_v1"] | None = None
++    generalization: Literal["monoacid_v1", "monoacid_v2", "monocarbonyl_v1"] | None = None
+
+     def check_scope(self) -> None:
+         if self.generalization is None:
+             return
+         allowed = {
++            "monoacid_v2": ("3nph_edc_linear_acids_v1", "3nph_edc", ["carboxyl"]),
+             "monoacid_v1": ("3nph_edc_linear_acids_v1", "3nph_edc", ["carboxyl"]),
+             "monocarbonyl_v1": ("pfbha_oxime_v1", "pfbha", ["aldehyde", "ketone"]),
+         }
