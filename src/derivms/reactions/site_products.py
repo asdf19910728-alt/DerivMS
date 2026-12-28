@@ -18,6 +18,8 @@ def _edit(mol, site: Site, profile):
     # can never become candidate sites in this step.
     attach = site.oxygen < 0
     fragments = {
+        "unified_v1": "Nc1cccc([N+](=O)[O-])c1",
+        "acid_sites_v1": "Nc1cccc([N+](=O)[O-])c1",
         "fmoc_v1": "C(=O)OCC1c2ccccc2-c2ccccc21",
         "methoxy_v1": "OC",
         "benzoyl_v1": "C(=O)c1ccccc1",
@@ -25,7 +27,9 @@ def _edit(mol, site: Site, profile):
         "dansyl_v1": "S(=O)(=O)c1cccc2c(N(C)C)cccc12",
         "dnph_v1": "Nc1c([N+](=O)[O-])cc([N+](=O)[O-])cc1",
     }
-    tail = parse_smiles(fragments.get(profile, "Nc1cccc([N+](=O)[O-])c1"))
+    if profile not in fragments:
+        raise ValueError("未登记位点编辑片段。")
+    tail = parse_smiles(fragments[profile])
     edited = Chem.RWMol(Chem.CombineMols(mol, tail))
     if not attach:
         edited.ReplaceAtom(site.oxygen, Chem.Atom(7))
@@ -111,7 +115,7 @@ def enumerate_sites(original, rule, request, adducts, composition):
                 template = rule
                 if site.kind == "phosphate_monoester":
                     template = rule.phosphate
-                elif site.kind in {"aldehyde", "ketone"} and rule.generalization not in {"dnph_v1", "methoxy_v1"}:
+                elif site.kind in {"aldehyde", "ketone"} and rule.generalization in {"acid_sites_v1", "unified_v1"}:
                     template = rule.oxo
                 if template is None:
                     raise ValueError("缺少位点反应模板。")

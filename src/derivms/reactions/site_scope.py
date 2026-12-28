@@ -145,10 +145,12 @@ def identify(original, profile: str):
         sites = amines + phenols
         if not sites:
             raise OutsideScope("该试剂需要游离伯仲胺或酚羟基。")
-    else:
+    elif profile == "acid_sites_v1":
         if not acids or len(oxo) > 1 or len(amines) > 1 or (amines and oxo):
             raise OutsideScope("需要羧基，最多共存一个醛酮或一个游离伯仲胺。")
         sites = acids + oxo
+    else:
+        raise OutsideScope("未登记反应范围。")
     if len(sites) > 3:
         raise OutsideScope("本版每个底物最多枚举三个可反应位点，未截取部分产物。")
     return mol, sorted(sites)
