@@ -5,6 +5,10 @@ from derivms.chemistry.structure_validator import structure_svg
 from derivms.functional_groups.detector import detect_groups
 
 
+SITE_NAMES = {"carboxyl": "羧基", "aldehyde": "醛基", "ketone": "酮基", "primary_amine": "伯胺",
+              "secondary_amine": "仲胺", "phenol": "酚羟基"}
+
+
 def ion_columns(rows: list[dict], labels: list[str]) -> list[dict]:
     result = []
     for row in rows:
@@ -22,7 +26,9 @@ def show_predictions(rows: list[dict]) -> list[str]:
                                 key="product_ions", help="Excel 增加所选离子的独立列，原始预测保留完整离子记录。")
     table = []
     for row in ion_columns(rows, labels):
-        table.append({"名称": row["name"], "分子式": row["formula"], "单同位素质量 / Da": row["exact_mass"],
+        groups = " + ".join(SITE_NAMES.get(g, g) for g in row.get("inferred_group", "").split("+"))
+        table.append({"名称": row["name"], "标记官能团": groups or ("见结构详情" if row.get("smiles") else ""),
+                      "分子式": row["formula"], "单同位素质量 / Da": row["exact_mass"],
                       **{label: row[label] for label in labels}, "证据": row["evidence_level"],
                       "状态": row["status"], "说明": row["reason"]})
     formats = {key: st.column_config.NumberColumn(format="%.6f")
@@ -38,11 +44,18 @@ def show_product(row: dict, labels: list[str]) -> None:
         st.code(row["smiles"], language=None)
     with right:
         if row.get("inferred_group"):
-            st.warning("C 级 · 官能团推断。未找到该底物的参考产物，以下结构需实验确认。")
+            st.warning("C 级 · 官能团推断。以下结构需实验确认。")
         groups = detect_groups(row["input_smiles"])
-        site, = row["site_indices"]
-        names = [g["name"] for g in groups.values() if site in g["atom_indices"]]
-        st.write(f"底物位点 · {'、'.join(names) or '目标碳'} · 原子 {site}（从 0 编号）")
+        if row.get("site_alternatives"):
+            st.write(f"标记数 · {len(row['site_indices'])}（单步候选，不代表主要产物）")
+        labels_by_site = row.get("inferred_group", "").split("+")
+        for pos, site in enumerate(row["site_indices"]):
+            names = [g["name"] for g in groups.values() if site in g["atom_indices"]]
+            label = SITE_NAMES.get(labels_by_site[pos], "、".join(names) or "目标碳")
+            st.write(f"底物位点 · {label} · 原子 {site}（从 0 编号）")
+        if len(row.get("site_alternatives", [])) > 1:
+            st.caption("同一结构的等效标记组合 · " + " 或 ".join(
+                " + ".join(map(str, sites)) for sites in row["site_alternatives"]))
         st.write(f"产物 · {row['formula']} · {row['exact_mass']:.6f} Da")
         values = {a["adduct"]: a["mz"] for a in row["adducts"]}
         for label in labels:

@@ -1,0 +1,109 @@
+--- a/src/derivms/compounds/prediction_service.py
++++ b/src/derivms/compounds/prediction_service.py
+@@ -92,7 +92,11 @@
+                         if not products:
+                             raise ValueError('规则未生成产物。')
+                         for index, product in enumerate(products, 1):
+-                            generated.append({**row, **product, 'name': row['name'] + ' · 产物',
++                            title = row['name'] + ' · 产物'
++                            if product.get('site_alternatives'):
++                                atoms = '+'.join(map(str, product['site_indices']))
++                                title += f" {index} · {len(product['site_indices'])} 标记 · 位点 {atoms}"
++                            generated.append({**row, **product, 'name': title,
+                                               'id': f"{target['id']}:{rule.id}:{index}",
+                                             'reason': ('按官能团推断，未逐底物验证条件和选择性。'
+                                                        if product.get('inferred_group') else
+--- a/rules/reagents.yaml
++++ b/rules/reagents.yaml
+@@ -3,10 +3,11 @@
+ reagents:
+   - {id: pfbha, name: PFBHA, status: 单一醛基或酮基生成肟醚。多羰基和含氮底物暂不推断, prediction_enabled: true}
+   - {id: 3nph_edc, name: 3-NPH + EDC, status: 单羧基生成酰肼。支持简单伯胺或仲胺氨基酸及其两性离子，保留氨基。多酸、酮酸和多胺待核验, prediction_enabled: true}
++  - {id: 3nph_edc_multi, name: 3-NPH + EDC（多官能团与多位点）, status: 含羟基氨基酸、多羧酸、醛酮酸等。枚举最多三处羧基和醛酮的标记组合，均为 C 级, prediction_enabled: true}
+   - {id: dqmb, name: DQmB / diazo chemistry, status: 缩写与具体试剂结构待确认, prediction_enabled: false}
+   - {id: fmp_ts, name: FMP-TS, status: 待文献核验, prediction_enabled: false}
+   - {id: acetic_anhydride, name: 乙酸酐, status: 待文献核验, prediction_enabled: false}
+   - {id: bromoacetic_anhydride, name: 溴乙酸酐, status: 待文献核验, prediction_enabled: false}
+   - {id: bromobenzoic_anhydride, name: 4-溴苯甲酸酐, status: 待文献核验, prediction_enabled: false}
+   - {id: tmt, name: TMT, status: 标签型号与结构待确认, prediction_enabled: false}
+-  - {id: benzoyl_chloride, name: 苯甲酰氯, status: 待文献核验, prediction_enabled: false}
++  - {id: benzoyl_chloride, name: 苯甲酰氯, status: 伯胺、仲胺和酚羟基的 N/O 苯甲酰化，最多三个位点。脂肪醇不参与枚举, prediction_enabled: true}
+--- a/app/pages/01_derivatization.py
++++ b/app/pages/01_derivatization.py
+@@ -47,7 +47,7 @@
+
+ st.title("衍生化设计")
+ st.caption("目标物与结构确认 → 单步或多步模式 → 逐步选择试剂与导出")
+-st.info("单步预测按官能团匹配。3-NPH/EDC 识别游离羧基，PFBHA 识别醛基或酮基。优先使用参考结构，其他符合条件的底物标为 C 级推断。")
++st.info("单步预测 · 单羧酸可选 3-NPH + EDC。含羟基氨基酸、多羧酸或醛酮酸请选择 3-NPH + EDC（多官能团与多位点）。醛酮可选 PFBHA，伯仲胺和酚可选苯甲酰氯。")
+ factory = sessions()
+ try:
+     trace_enabled = trace_repository.enabled(factory)
+--- a/tests/test_ui.py
++++ b/tests/test_ui.py
+@@ -84,7 +84,9 @@
+     assert app.selectbox(key="step_reagent_1").value == "3nph_edc"
+     app.text_input(key="step_search_1").set_value("nph").run(timeout=30)
+     assert app.selectbox(key="step_reagent_1").value == "3nph_edc"
+-    assert len(app.selectbox(key="step_reagent_1").options) == 9
++    options = app.selectbox(key="step_reagent_1").options
++    assert len(options) == 10 and "3-NPH + EDC（多官能团与多位点）" in options
++    assert len([name for name in options if "多官能团与多位点" not in name]) == 9
+     app.text_input(key="project_name").set_value("自定义科研项目标题").run(timeout=30)
+     click(app, "保存项目草稿")
+     with ui_database() as session:
+@@ -138,7 +140,9 @@
+     click(app, "确认结构，选择反应模式")
+     click(app, "配置每步试剂")
+     app.text_input(key="step_search_0").set_value("苯甲").run(timeout=30)
+-    assert len(app.selectbox(key="step_reagent_0").options) == 9
++    options = app.selectbox(key="step_reagent_0").options
++    assert len(options) == 10 and "3-NPH + EDC（多官能团与多位点）" in options
++    assert len([name for name in options if "多官能团与多位点" not in name]) == 9
+     app.selectbox(key="step_reagent_0").set_value("benzoyl_chloride").run(timeout=30)
+     click(app, "保存项目草稿")
+     app.checkbox(key="include_structures").check().run(timeout=30)
+--- a/tests/test_knowledge.py
++++ b/tests/test_knowledge.py
+@@ -47,8 +47,11 @@
+     before = service.CATALOG.read_bytes()
+     graph = service.build_index(local)
+     assert not graph.warnings
+-    assert len(graph.select("product")) == 20
+-    assert len(graph.select("rule")) == 3
++    extra = {"3nph_sites_v1", "benzoyl_sites_v1"}
++    assert len([p for p in graph.select("product") if p.payload["rule_id"] not in extra]) == 20
++    assert len([r for r in graph.select("rule") if r.payload["id"] not in extra]) == 3
++    assert {r.payload["id"] for r in graph.select("rule") if r.evidence == "C"} == extra
++    assert len(graph.select("product")) == 22 and len(graph.select("rule")) == 5
+     rule = graph.entries["rule:3nph_edc_hydroxy_monoacid_v1"]
+     assert sum(p.payload["rule_id"] == rule.payload["id"] for p in graph.select("product")) == 2
+     assert rule.status == "reviewed" and rule.payload["enabled"]
+@@ -108,7 +111,8 @@
+     graph = service.build_index(local, path)
+     assert graph.warnings and not graph.catalog_available and not graph.select("method")
+     assert graph.rules_available and graph.select("rule")[0].payload["enabled"]
+-    assert len(graph.select("source")) == 8  # seven distinct rule citations and a legacy row
++    assert "doi:10.1016/j.chroma.2024.464872" in graph.entries
++    assert len(graph.select("source")) == 9  # eight distinct rule citations and a legacy row
+
+
+ def test_rule_failure_and_retirement(local, monkeypatch):
+@@ -174,7 +178,7 @@
+ def test_browser_navigation_and_note(local):
+     view = AppTest.from_file("app/pages/02_knowledge_base.py").run(timeout=30)
+     assert not view.exception
+-    assert view.metric[3].value == "3" and view.metric[4].value == "1"
++    assert view.metric[3].value == "5" and view.metric[4].value == "1"
+     view.text_input(key="kb_query").set_value("method:demo").run(timeout=30)
+     assert view.selectbox(key="kb_item").value == "method:demo"
+     view.selectbox(key="kb_target_method:demo").set_value("source:example")
+@@ -256,7 +260,7 @@
+         service.save_note(fail, graph.entries["method:demo"], "review", "note", "test")
+     monkeypatch.setattr(app.common, "sessions", fail)
+     view = AppTest.from_file("app/pages/02_knowledge_base.py").run(timeout=30)
+-    assert not view.exception and view.metric[0].value == "未知" and view.metric[3].value == "3"
++    assert not view.exception and view.metric[0].value == "未知" and view.metric[3].value == "5"
+     assert not any(b.label == "保存关联草稿" for b in view.button)
+     ai = AppTest.from_file("app/pages/03_ai_assistant.py").run(timeout=30)
+     ai.selectbox[0].set_value("method_search")
