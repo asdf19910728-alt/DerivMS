@@ -1,0 +1,11 @@
+--- a/rules/reagents.yaml
++++ b/rules/reagents.yaml
+@@ -2,6 +2,6 @@
+ notes: 候选目录；只有明确的可执行规则及底物白名单可以预测，试剂名不代表任意底物适用。
+ reagents:
+-  - {id: pfbha, name: PFBHA, status: 待文献核验, prediction_enabled: false}
+-  - {id: 3nph_edc, name: 3-NPH + EDC, status: 限定乳酸/乙醇酸单步规则；其他底物待核验, prediction_enabled: true}
++  - {id: pfbha, name: PFBHA, status: 限定乙醛、苯甲醛、丙酮、2-丁酮单步肟醚化, prediction_enabled: true}
++  - {id: 3nph_edc, name: 3-NPH + EDC, status: 限定乳酸/乙醇酸及 14 种直链饱和一元酸单步酰肼化, prediction_enabled: true}
+   - {id: dqmb, name: DQmB / diazo chemistry, status: 缩写与具体试剂结构待确认, prediction_enabled: false}
+   - {id: fmp_ts, name: FMP-TS, status: 待文献核验, prediction_enabled: false}

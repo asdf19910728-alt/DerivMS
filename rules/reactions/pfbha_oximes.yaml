@@ -1,0 +1,50 @@
+version: 1
+rules:
+- id: pfbha_oxime_v1
+  name: PFBHA 醛酮肟醚化
+  version: 1
+  status: reviewed
+  executable: true
+  reagent_id: pfbha
+  evidence_level: B
+  target_groups:
+  - aldehyde
+  - ketone
+  reaction_smarts: '[C;X3:1]=[O;X1:2].[N;H2:3][O:4][CH2:5][c:6]1[c:7]([F:8])[c:9]([F:10])[c:11]([F:12])[c:13]([F:14])[c:15]1[F:16]>>[C:1]=[N;H0:3][O:4][CH2:5][c:6]1[c:7]([F:8])[c:9]([F:10])[c:11]([F:12])[c:13]([F:14])[c:15]1[F:16].[OH2:2]'
+  reagent_smiles:
+  - NOCc1c(F)c(F)c(F)c(F)c1F
+  byproduct_smiles:
+  - O
+  substrates:
+  - name: 乙醛
+    smiles: CC=O
+    product_reference: CC=NOCc1c(F)c(F)c(F)c(F)c1F
+    product_formula: C9H6F5NO
+    reported_mrm: 未使用 MRM。Table 2 分子离子标称 m/z 239，不作精确质量参考。
+  - name: 苯甲醛
+    smiles: O=Cc1ccccc1
+    product_reference: c1ccccc1C=NOCc1c(F)c(F)c(F)c(F)c1F
+    product_formula: C14H8F5NO
+    reported_mrm: 未使用 MRM。Table 2 分子离子标称 m/z 301，不作精确质量参考。
+  - name: 丙酮
+    smiles: CC(C)=O
+    product_reference: CC(C)=NOCc1c(F)c(F)c(F)c(F)c1F
+    product_formula: C10H8F5NO
+    reported_mrm: 未使用 MRM。Table 2 分子离子标称 m/z 253，不作精确质量参考。
+  - name: 2-丁酮
+    smiles: CCC(C)=O
+    product_reference: CCC(C)=NOCc1c(F)c(F)c(F)c(F)c1F
+    product_formula: C11H10F5NO
+    reported_mrm: 未使用 MRM。Table 2 分子离子标称 m/z 267，不作精确质量参考。
+  conditions:
+    reference: J. Agric. Food Chem. 1994 Table 2
+    scope: PFBHA 游离碱净反应，未模拟盐、溶剂或条件效应
+  doi:
+  - 10.1021/jf00046a028
+  - 10.1002/jms.355
+  limitations:
+  - 仅乙醛、苯甲醛、丙酮和 2-丁酮。仅给出肟醚连接图，不推断 E/Z、收率或离子响应。
+  - 质量使用 RDKit 同位素表，五个氟相对 NIST 合计约 +0.000000286 Da。表 2 为 GC-MS 分子离子，不是 ESI 加合离子。JMS 仅交叉支持苯甲醛的衍生化，不采用图注质量值。
+  source_urls:
+  - https://doi.org/10.1021/jf00046a028
+  - https://doi.org/10.1002/jms.355
