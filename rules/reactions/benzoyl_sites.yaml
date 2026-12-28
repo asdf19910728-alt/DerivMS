@@ -1,0 +1,34 @@
+version: 1
+rules:
+- id: benzoyl_sites_v1
+  name: 苯甲酰氯 N/O 苯甲酰化
+  reagent_id: benzoyl_chloride
+  generalization: benzoyl_v1
+  target_groups:
+  - primary_amine
+  - secondary_amine
+  - phenol
+  reaction_smarts: '[N&H1,N&H2,O&H1;+0:1].[C:2](=[O:3])([Cl:4])[c:5]>>[*:1][C:2](=[O:3])[c:5].[ClH:4]'
+  reagent_smiles:
+  - O=C(Cl)c1ccccc1
+  byproduct_smiles:
+  - Cl
+  doi:
+  - 10.1016/j.chroma.2024.464872
+  limitations:
+  - 仅计算伯仲胺及酚羟基。未枚举脂肪醇、羧基副反应或水解。
+  - HCl 仅作净反应平衡，按中性形式计算，不推断产物比例。
+  substrates:
+  - name: GABA
+    smiles: NCCCC(=O)O
+    product_reference: O=C(O)CCCNC(=O)c1ccccc1
+    product_formula: C11H13NO3
+    reported_mrm: 理论结构，无核验通道
+  version: 1
+  status: reviewed
+  executable: true
+  evidence_level: C
+  conditions:
+    scope: 单步候选组合，未验证条件与选择性
+  source_urls:
+  - https://doi.org/10.1016/j.chroma.2024.464872
