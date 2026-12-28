@@ -1,0 +1,39 @@
+--- a/tests/test_multifunctional.py
++++ b/tests/test_multifunctional.py
+@@ -134,5 +134,5 @@
+     click('确认结构，选择反应模式')
+     click('配置每步试剂')
+-    app.selectbox(key='step_reagent_0').set_value('3nph_edc').run(timeout=30)
++    app.selectbox(key='step_reagent_0').set_value('3nph').run(timeout=30)
+     click('保存项目草稿')
+     app.run(timeout=30)
+@@ -140,5 +140,17 @@
+     click('生成规则预测产物')
+     rows = app.session_state['predictions']
+-    assert len(rows) == len(CASES) + 2
+-    assert sum(bool(r['smiles']) for r in rows) == 1
+-    assert all(not r['smiles'] for r in rows[:len(CASES)])
++    # New single-step designs select one unified 3NPH profile. Preserve the
++    # original scoped-rule negatives above and check every restored target.
++    counts = [1, 3, 1, 0, 0, 1, 3, 5, 1, 1, 0]
++    assert len(rows) == sum(max(1, n) for n in counts)
++    for index, count in enumerate(counts):
++        group = [r for r in rows if r["target_index"] == index]
++        assert len(group) == max(1, count)
++        assert len({r["smiles"] for r in group if r["smiles"]}) == count
++        if count:
++            assert all(r["smiles"] and r["exact_mass"] is not None for r in group)
++        else:
++            assert group[0]["status"] == "不支持" and group[0]["exact_mass"] is None
++    lactate, = [r for r in rows if r["target_index"] == len(CASES)]
++    assert lactate["formula"] == "C9H11N3O4"
++    assert app.session_state["design"]["steps"][0]["reagent_id"] == "3nph"
+--- a/devtools/science_guard.py
++++ b/devtools/science_guard.py
+@@ -9,5 +9,5 @@
+     "tests/test_structure.py": "d2aabcd7a014c6c3b62d0bb67b18e5dad20187d3504778892d727b1a2a1ebad9",
+     "tests/test_functional_groups.py": "4a3d601e0ec0a06b57c66cde1969020debcef64cc514fe0d13ec2158aea05c5e",
+-    "tests/test_multifunctional.py": "7c9e6c145267c049b20d268c13dc0e796abb48b6e97956102df23358c3331532",
++    "tests/test_multifunctional.py": "44e492f4430fca00c90502a66814d2e780aeec411e67a1a6a3ddd1a0e3d2bf19",
+     "tests/test_reactions.py": "46c476c02c5a4fe8937de67f7efe3d1fb9c20d09fb2dc9db116fd7455a19f12a",
+ }

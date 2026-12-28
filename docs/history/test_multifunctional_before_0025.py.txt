@@ -1,0 +1,144 @@
+"""Explicit neutral structures; synthetic fixtures never enter the personal library.
+
+Formulae and group counts are hand-counted from the specified connectivity.
+Names are labels, not inputs to a name-to-structure resolver. Unspecified stereo
+does not assert an enantiomer or a racemic composition.
+"""
+import json
+import re
+from io import BytesIO
+from zipfile import ZipFile
+
+import openpyxl
+import pytest
+
+from derivms.chemistry.exact_mass import calculate_mass
+from derivms.chemistry.formula_calculator import molecular_formula
+from derivms.chemistry.structure_files import read_structures
+from derivms.compounds.batch_input import read_batch
+from derivms.compounds.design_service import normalize_design, output_rows
+from derivms.compounds.prediction_service import predict_design
+from derivms.database.crud import initialize_database
+from derivms.database.project_repository import list_projects, save_project
+from derivms.export.design_export import export_design, export_structure_bundle
+from derivms.functional_groups.detector import detect_groups
+from derivms.reactions.reaction_engine import PredictionRequest, ReactionEngine, UnsupportedReaction
+from derivms.reactions.reaction_registry import load_reaction_rules
+
+
+CASES = [
+    ('serine', 'NC(CO)C(=O)O', 'C3H7NO3', {'primary_amine': 1, 'alcohol': 1, 'carboxyl': 1}),
+    ('glutamic_acid', 'NC(CCC(=O)O)C(=O)O', 'C5H9NO4', {'primary_amine': 1, 'carboxyl': 2}),
+    ('lysine', 'NCCCCC(N)C(=O)O', 'C6H14N2O2', {'primary_amine': 2, 'carboxyl': 1}),
+    ('arginine', 'N=C(N)NCCCC(N)C(=O)O', 'C6H14N4O2', {'guanidine': 1, 'primary_amine': 1, 'carboxyl': 1}),
+    ('dopamine', 'NCCc1ccc(O)c(O)c1', 'C8H11NO2', {'primary_amine': 1, 'phenol': 2}),
+    ('gallic_acid', 'O=C(O)c1cc(O)c(O)c(O)c1', 'C7H6O5', {'carboxyl': 1, 'phenol': 3}),
+    ('malic_acid', 'O=C(O)CC(O)C(=O)O', 'C4H6O5', {'carboxyl': 2, 'alcohol': 1}),
+    ('citric_acid', 'O=C(O)CC(O)(CC(=O)O)C(=O)O', 'C6H8O7', {'carboxyl': 3, 'alcohol': 1}),
+    ('tyrosine', 'NC(Cc1ccc(O)cc1)C(=O)O', 'C9H11NO3', {'carboxyl': 1, 'primary_amine': 1, 'phenol': 1}),
+]
+ISOTOPES = {'C': 12.0, 'H': 1.00782503223, 'N': 14.00307400443, 'O': 15.99491461957}
+
+
+@pytest.mark.parametrize('name,smiles,formula,expected', CASES, ids=[r[0] for r in CASES])
+def test_multifunctional_structure_mass_and_distinct_sites(name, smiles, formula, expected):
+    assert molecular_formula(smiles) == formula
+    mass = sum(ISOTOPES[e] * int(n or 1) for e, n in re.findall(r'([A-Z][a-z]?)(\d*)', formula))
+    assert calculate_mass(smiles)['monoisotopic_mass'] == pytest.approx(mass, abs=2e-6)
+    groups = detect_groups(smiles)
+    assert {k: v['count'] for k, v in groups.items() if v['count']} == expected
+    for group in groups.values():
+        assert len(set(group['atom_indices'])) == group['count']
+
+
+@pytest.fixture
+def scoped_rule():
+    return next(r for r in load_reaction_rules() if r.reagent_id == '3nph_edc')
+
+
+@pytest.mark.parametrize('case', CASES, ids=[r[0] for r in CASES])
+def test_multiple_groups_do_not_expand_prediction_whitelist(case, scoped_rule):
+    with pytest.raises(UnsupportedReaction, match='白名单'):
+        ReactionEngine().predict(PredictionRequest(smiles=case[1], rule_id=scoped_rule.id), scoped_rule)
+
+
+def mixed_design():
+    lines = ['name,SMILES'] + [f'{name},{smiles}' for name, smiles, _, _ in CASES]
+    lines += ['lactic_acid,CC(O)C(=O)O', 'glycolic_acid,OCC(=O)O', 'invalid,broken']
+    targets = read_batch(('\n'.join(lines) + '\n').encode(), 'synthetic-multifunctional.csv')
+    for target in targets:
+        target['confirmed'] = target['valid']
+    return normalize_design({'targets': targets, 'mode': '单步衍生化',
+                             'steps': [{'reagent_id': '3nph_edc'}]})
+
+
+def test_mixed_batch_restore_selection_and_input_export(tmp_path):
+    design = mixed_design()
+    factory = initialize_database(tmp_path / 'synthetic.db')
+    save_project(factory, '多官能团合成测试', design)
+    restored = normalize_design(list_projects(factory)[0]['payload'])
+    # JSON persistence converts tuple-valued stereo annotations to lists.
+    assert restored['targets'] == json.loads(json.dumps(design['targets']))
+    selected = [t['id'] for t in restored['targets'][:len(CASES)]]
+    rows = output_rows(restored, selected)
+    assert len(rows) == len(CASES)
+    with ZipFile(BytesIO(export_structure_bundle(rows, 'input'))) as archive:
+        structures = read_structures(archive.read('input_structures.sdf'), '.sdf')
+    assert {r['raw_fields']['DerivMS_id'] for r in structures} == set(selected)
+    assert {molecular_formula(r['smiles']) for r in structures} == {r[2] for r in CASES}
+    assert all(r['raw_fields']['DerivMS_role'] == 'input_structure_not_predicted_product' for r in structures)
+
+
+def test_mixed_batch_products_and_export_exclude_unsupported(scoped_rule):
+    rows = predict_design(mixed_design(), [scoped_rule])
+    assert len(rows) == len(CASES) + 3
+    assert all(r['status'] == '不支持' and r['smiles'] == '' and r['exact_mass'] is None
+               for r in rows[:len(CASES)])
+    products = [r for r in rows if r['smiles']]
+    assert {r['formula'] for r in products} == {'C9H11N3O4', 'C8H9N3O4'}
+    assert not rows[-1]['smiles'] and rows[-1]['exact_mass'] is None
+    book = openpyxl.load_workbook(BytesIO(export_design(rows, structure_kind='product')))
+    assert book.active.max_row == len(rows) + 1  # Unsupported rows remain visible.
+    with ZipFile(BytesIO(export_structure_bundle(rows, 'product'))) as archive:
+        structures = read_structures(archive.read('product_structures.sdf'), '.sdf')
+        assert len(structures) == 2
+        assert {r['raw_fields']['DerivMS_id'] for r in structures} == {r['id'] for r in products}
+        assert all(r['raw_fields']['DerivMS_role'] == 'rule_predicted_product_not_experiment' for r in structures)
+
+
+def test_multifunctional_batch_ui_confirm_restore_predict(tmp_path, monkeypatch):
+    import streamlit as st
+    from streamlit.testing.v1 import AppTest
+
+    import app.common
+    import derivms.config
+
+    factory = initialize_database(tmp_path / 'ui.db')
+    monkeypatch.setattr(app.common, 'sessions', lambda: factory)
+    monkeypatch.setattr(derivms.config, 'ROOT', tmp_path)
+    lines = ['name,SMILES'] + [f'{name},{smiles}' for name, smiles, _, _ in CASES]
+    lines += ['lactic_acid,CC(O)C(=O)O', 'invalid,broken']
+    upload = BytesIO(('\n'.join(lines) + '\n').encode())
+    upload.name = 'synthetic-ui.csv'
+    monkeypatch.setattr(st, 'file_uploader', lambda *args, **kwargs: upload)
+    app = AppTest.from_file('app/pages/01_derivatization.py').run(timeout=30)
+
+    def click(label):
+        next(b for b in app.button if b.label == label).click().run(timeout=30)
+        assert not app.exception
+
+    app.radio[0].set_value('批量列表 / 结构文件上传').run(timeout=30)
+    click('读取上传列表')
+    assert len(app.multiselect(key='target_ids').value) == len(CASES) + 1
+    app.checkbox(key='structure_confirm').check().run(timeout=30)
+    click('确认结构，选择反应模式')
+    click('配置每步试剂')
+    app.selectbox(key='step_reagent_0').set_value('3nph_edc').run(timeout=30)
+    click('保存项目草稿')
+    app.run(timeout=30)
+    click('恢复项目')
+    click('生成规则预测产物')
+    rows = app.session_state['predictions']
+    assert len(rows) == len(CASES) + 2
+    assert sum(bool(r['smiles']) for r in rows) == 1
+    assert all(not r['smiles'] for r in rows[:len(CASES)])
