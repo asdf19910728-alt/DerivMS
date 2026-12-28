@@ -23,7 +23,7 @@ def identify(original, profile: str):
     acids, oxo, amines, phenols = [], [], [], []
     accounted = set()
     phosphates = []
-    if unified:
+    if unified or profile == "methoxy_v1":
         # Figure 1C, Meng et al. One replacement per phosphorus. The two
         # non-ester OH groups are equivalent in this neutral representation.
         pattern = Chem.MolFromSmarts("[PX4](=[OX1])([OH1])([OH1])[OX2][#6]")
@@ -35,6 +35,13 @@ def identify(original, profile: str):
                 oxygen.SetNumExplicitHs(0)
                 oxygen.SetNoImplicit(False)
         Chem.SanitizeMol(mol)
+        if phosphates and unified:
+            # Exocyclic amino and lactam groups on aromatic nucleotide bases.
+            for pattern in ("[c;r6]~[NH2]", "[c;r6]=[OX1]"):
+                for carbon, terminal in mol.GetSubstructMatches(Chem.MolFromSmarts(pattern)):
+                    if any(n.GetAtomicNum() == 7 and n.GetIsAromatic()
+                           for n in mol.GetAtomWithIdx(carbon).GetNeighbors()):
+                        accounted.add(terminal)
     for atom in mol.GetAtoms():
         if atom.GetIdx() in accounted and not atom.GetFormalCharge():
             continue
@@ -52,6 +59,13 @@ def identify(original, profile: str):
         if carbons == 1 and len(oh) == 1:
             acids.append(Site(carbon, "carboxyl", oh[0]))
             accounted.add(oh[0])
+        elif unified and carbons == 1 and any(
+                n.GetAtomicNum() == 8 and n.GetDegree() == 2 and not n.IsInRing()
+                and n.GetIdx() not in accounted and any(
+                    a.GetHybridization() == Chem.HybridizationType.SP3 and a.GetAtomicNum() == 6
+                    for a in n.GetNeighbors()) for n in c.GetNeighbors()):
+            # Coexisting ester, not a free acid or ketone.
+            continue
         elif unified and carbons == 1 and any(n.GetAtomicNum() == 7 for n in c.GetNeighbors()):
             # A carboxamide is neither an oxo target nor a free amine.
             ns = [n for n in c.GetNeighbors() if n.GetAtomicNum() == 7]
@@ -100,6 +114,13 @@ def identify(original, profile: str):
     Chem.SanitizeMol(mol)
     if len(acids) > 3 or sulfurs > 1 or alcohols + len(phenols) > (6 if unified else 3):
         raise OutsideScope("超出羧基、硫醚或羟基数量限制。")
+    if unified or profile == "methoxy_v1":
+        from derivms.reactions.reducing_sugar import open_reducing_end
+        opening = open_reducing_end(mol)
+        if opening:
+            _, center, oxygen = opening
+            kind = "aldehyde" if mol.GetAtomWithIdx(center).GetTotalNumHs() else "ketone"
+            oxo.append(Site(center, kind, oxygen))
     if unified:
         if len(amines) > 2 or (amines and oxo):
             raise OutsideScope("暂不推断多于两个胺或同时含游离胺与醛酮的底物。")

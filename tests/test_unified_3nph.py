@@ -46,7 +46,9 @@ def test_phosphate_single_pn_and_oxophosphate():
     trio = predict("3nph", "O=CC(O)COP(=O)(O)O")
     assert [r["inferred_group"] for r in trio] == ["aldehyde", "phosphate_monoester", "aldehyde+phosphate_monoester"]
     assert trio[-1]["formula"] == "C15H17N6O8P"
-    cyclic, = predict("3nph", "O=P(O)(O)OCC1OC(O)C(O)C(O)C1O")
+    sugar = predict("3nph", "O=P(O)(O)OCC1OC(O)C(O)C(O)C1O")
+    cyclic, = [r for r in sugar if r["inferred_group"] == "phosphate_monoester"]
+    assert len(sugar) == 3
     assert cyclic["formula"] == "C12H18N3O10P" and cyclic["site_indices"] == [1]
 
 

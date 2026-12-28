@@ -9,6 +9,7 @@ from derivms.chemistry.exact_mass import calculate_mass
 from derivms.chemistry.structure_parser import parse_smiles
 from derivms.chemistry.structure_validator import inspect_structure
 from derivms.reactions.group_inference import OutsideScope
+from derivms.reactions.reducing_sugar import open_reducing_end
 from derivms.reactions.site_scope import Site, identify
 
 
@@ -92,11 +93,13 @@ def enumerate_sites(original, rule, request, adducts, composition):
     def mass(m):
         return calculate_mass(Chem.MolToSmiles(m))["monoisotopic_mass"]
 
+    opening = open_reducing_end(mol) if rule.generalization in {"unified_v1", "methoxy_v1"} else None
     result = {}
     initial_mass = mass(original)
     for count in range(1, len(sites) + 1):
         for subset in combinations(sites, count):
-            inputs, waste, current = [original], [], mol
+            opened = opening is not None and any(s.index == opening[1] for s in subset)
+            inputs, waste, current = [original], [], opening[0] if opening and opened else mol
             for site in subset:
                 template = rule
                 if site.kind == "phosphate_monoester":
@@ -122,6 +125,9 @@ def enumerate_sites(original, rule, request, adducts, composition):
             if len(result) >= request.max_products:
                 raise ValueError("组合产物超过请求上限，未返回部分结果。")
             info = inspect_structure(smiles)
+            evidence = _evidence(mol, rule, sites, subset, smiles)
+            if opened:
+                evidence["evidence_note"] = "还原端开链假设，未验证环链平衡。 " + evidence.get("evidence_note", "")
             result[smiles] = dict(
                 smiles=smiles, formula=info.formula, exact_mass=info.exact_mass,
                 mass_delta=info.exact_mass - initial_mass, adducts=calculate_adducts(smiles, snapshot=adducts),
@@ -130,5 +136,5 @@ def enumerate_sites(original, rule, request, adducts, composition):
                 byproducts=[Chem.MolToSmiles(m) for m in waste], balance="核心净反应元素、电荷及精确质量守恒通过",
                 conditions=rule.conditions, doi=rule.doi, source_urls=rule.source_urls,
                 limitations=rule.limitations, reported_mrm="无核验通道", status="单步组合推断，非实测",
-                **_evidence(mol, rule, sites, subset, smiles))
+                **evidence)
     return list(result.values())
