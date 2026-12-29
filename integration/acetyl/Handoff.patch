@@ -1,0 +1,63 @@
+--- a/PROJECT_STATUS.md
++++ b/PROJECT_STATUS.md
+@@ -63,2 +63,6 @@
+
+ 扩围单步预测，新增 Obsidian 只读快照。最终门禁 746 项通过。开发分支，未发布。 Claude 分包复审已执行，仍有 pending 和 changes_requested，整批未通过外审。 [本批记录](docs/reviews/EXPAND_2026-12-28.md)
++
++## 2026-12-29 · 乙酸酐与复杂胺
++
++8 种试剂单步可执行，本机 95 条中 68 条有候选。全门禁 764 项通过。开发分支，未发布。 Claude Fable 5 本批四个范围核对通过，原截断包及历史待审记录保留。 [本批记录](docs/reviews/ACETYL_2026-12-29.md)
+--- a/TASKS.md
++++ b/TASKS.md
+@@ -59,2 +59,6 @@
+
+ 已实现中性核苷单磷酸、还原糖、共存酯、丹磺酰氯 N/O、FMOC-Cl、甲氧胺及 Markdown 互链。下一步先补实验与文献逐结构对照，补 11 个官能团及 2 个来源的真实关系，盐型与聚磷酸另需论证。 Claude 分包复审已执行，仍有 pending 和 changes_requested，整批未通过外审。 [本批记录](docs/reviews/EXPAND_2026-12-28.md)
++
++## 2026-12-29 · 乙酸酐与复杂胺
++
++P0-01 乙酸酐无水条件、P0-02 部分复杂含氮底物已实现。后续优先处理余下 27 条中复杂羧酸、盐型和局部电荷、核苷酸共存基团。不要自动去盐或假定实际离子响应。 Claude Fable 5 本批四个范围核对通过，原截断包及历史待审记录保留。 [本批记录](docs/reviews/ACETYL_2026-12-29.md)
+--- a/docs/HANDOFF.md
++++ b/docs/HANDOFF.md
+@@ -53,2 +53,6 @@
+
+ 新版使用 8507。data/reagent_library/2026-12-28/expanded 和 DerivMS-Obsidian 为本地样本。恢复时注意工作区与增量补丁，勿重复应用。旧版暂存内容仍保留。 Claude 分包复审已执行，仍有 pending 和 changes_requested，整批未通过外审。 [本批记录](reviews/EXPAND_2026-12-28.md)
++
++## 2026-12-29 · 乙酸酐与复杂胺
++
++本地端口 8508。样例及 Obsidian 快照在 data/reagent_library/2026-12-29，覆盖表在 reports/local/alcohol29/coverage-verified.xlsx。原工作区已接入 integration/acetyl 增量，勿重复应用，历史未提交部分尚未上远端。 Claude Fable 5 本批四个范围核对通过，原截断包及历史待审记录保留。 [本批记录](reviews/ACETYL_2026-12-29.md)
+--- a/docs/TECH_DEBT.md
++++ b/docs/TECH_DEBT.md
+@@ -107,2 +107,6 @@
+
+ TD-006 保留。后续复核 JUnit 类封装覆盖、多文献 DOI 逐条绑定、常量变化与快照版本、导出性能、规则注入的可信边界、知识搜索截断提示及扩围科研测试是否纳入受保护清单。未经用户与独立审批不改基线。AppTest 可强触发禁用的空输入按钮，界面空库按钮经核实已禁用，后续补回调防御。 Claude 分包复审已执行，仍有 pending 和 changes_requested，整批未通过外审。 [本批记录](reviews/EXPAND_2026-12-28.md)
++
++## 2026-12-29 · 乙酸酐与复杂胺
++
++TD-006 仍开放。设置页对损坏官能团文件或异常 provider 的隔离、知识库精确计数随扩围维护、旧多步切单步编号提示留待后续，维持既有计数断言和切换契约。乙酸酐共存条件追加六项本地验证，待纳入持续回归。 Claude Fable 5 本批四个范围核对通过，原截断包及历史待审记录保留。 [本批记录](reviews/ACETYL_2026-12-29.md)
+--- a/docs/DECISIONS.md
++++ b/docs/DECISIONS.md
+@@ -57,2 +57,6 @@
+
+ [ADR-0026](decisions/0026-single-step.md) 单步扩围及 [ADR-0027](decisions/0027-obsidian.md) Markdown 快照。 Claude 分包复审已执行，仍有 pending 和 changes_requested，整批未通过外审。 [本批记录](reviews/EXPAND_2026-12-28.md)
++
++## 2026-12-29 · 乙酸酐与复杂胺
++
++[ADR-0028](decisions/0028-acetyl.md) 单步乙酸酐和共存含氮基团。 Claude Fable 5 本批四个范围核对通过，原截断包及历史待审记录保留。 [本批记录](reviews/ACETYL_2026-12-29.md)
+--- a/docs/DATA_CONTRACTS.md
++++ b/docs/DATA_CONTRACTS.md
+@@ -165,2 +165,6 @@
+
+ 单步 dansyl_no 对应目录 dansyl，历史单步 dansyl 仍只推断酚。FMOC-Cl 与甲氧胺使用 fmoc 和 methoxy。一般糖磷酸开链与闭环候选可同质量，按结构区分。Markdown 为单向静态导出，非保存格式。隐藏步骤只保留在当前会话。 Claude 分包复审已执行，仍有 pending 和 changes_requested，整批未通过外审。 [本批记录](reviews/EXPAND_2026-12-28.md)
++
++## 2026-12-29 · 乙酸酐与复杂胺
++
++acetic_anhydride 启用 acetyl_v1，仅该试剂上限六个位点，不读备注决定化学条件。inferred_group 可含 alcohol 与 aromatic_amine。原结构立体信息、数据库和输出字段不变。 Claude Fable 5 本批四个范围核对通过，原截断包及历史待审记录保留。 [本批记录](reviews/ACETYL_2026-12-29.md)
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -157,2 +157,6 @@
+
+ 扩展单步预测、修正试剂范围文案、保留隐藏步骤、支持 Obsidian 导出。无库迁移，无实验验证。 Claude 分包复审已执行，仍有 pending 和 changes_requested，整批未通过外审。 [本批记录](docs/reviews/EXPAND_2026-12-28.md)
++
++## 2026-12-29 · 乙酸酐与复杂胺
++
++新增乙酸酐单步 O/N 标记、扩大 FMOC-Cl 和丹磺酰氯含氮底物范围。单步工作流不变。 Claude Fable 5 本批四个范围核对通过，原截断包及历史待审记录保留。 [本批记录](docs/reviews/ACETYL_2026-12-29.md)
