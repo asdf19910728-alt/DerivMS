@@ -8,6 +8,7 @@ from derivms.chemistry.adduct_calculator import calculate_adducts
 from derivms.chemistry.exact_mass import calculate_mass
 from derivms.chemistry.structure_parser import parse_smiles
 from derivms.chemistry.structure_validator import inspect_structure
+from derivms.reactions.acetyl_scope import flavone_oxygens
 from derivms.reactions.group_inference import OutsideScope
 from derivms.reactions.reducing_sugar import open_reducing_end
 from derivms.reactions.site_scope import Site, identify, nucleoside_base
@@ -89,9 +90,18 @@ def _evidence(mol, rule, sites, subset, smiles):
         note = "无水乙酰化假设，未实测。"
         if any(s.kind == "alcohol" for s in subset):
             note += "含醇羟基标记，不适用于文献中的碱性水相条件。"
+        source = rule.doi[0]
+        if len(sites) > 6:
+            source = "10.1007/s10529-010-0468"
+            note += "双糖只给全 O-乙酰化假设，不枚举部分标记。依据为酶辅助合成，未验证检测条件。"
+        if flavone_oxygens(mol):
+            source = "10.3390/molecules15074722"
+            note += "黄酮类按槲皮素外推，3 位烯醇羟基按芳香羟基处理，部分标记异构体及选择性未逐一验证。"
+        if source not in rule.doi:
+            raise ValueError("缺少对应乙酰化来源。")
         if nucleoside_base(mol):
             note += "核苷仅枚举糖羟基，未排除碱基 N-酰化竞争。"
-        return {"priority": "未排序候选", "evidence_note": note, "evidence_doi": rule.doi[0]}
+        return {"priority": "未排序候选", "evidence_note": note, "evidence_doi": source}
     if rule.generalization not in {"fmoc_v1", "methoxy_v1", "dansyl_no_v1", "unified_v1", "dnph_v1", "dansyl_v1"}:
         return {}
     info = {"priority": "未排序候选", "evidence_note": "仅有反应类别依据，未验证该结构的相对丰度。",
@@ -126,7 +136,9 @@ def enumerate_sites(original, rule, request, adducts, composition):
     opening = open_reducing_end(mol) if rule.generalization in {"unified_v1", "methoxy_v1"} else None
     result = {}
     initial_mass = mass(original)
-    for count in range(1, len(sites) + 1):
+    # Only the bounded disaccharide path may exceed six sites.
+    full_only = rule.generalization == "acetyl_v1" and len(sites) > 6
+    for count in range(len(sites) if full_only else 1, len(sites) + 1):
         for subset in combinations(sites, count):
             opened = opening is not None and any(s.index == opening[1] for s in subset)
             inputs, waste, current = [original], [], opening[0] if opening and opened else mol

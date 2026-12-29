@@ -13,6 +13,8 @@ rules:
   - 10.1111/j.1467-2494.1979.tb00213.x
   - 10.1111/1751-7915.13316
   - 10.1021/jo051256w
+  - 10.1007/s10529-010-0468
+  - 10.3390/molecules15074722
   conditions:
     scope: 无水条件下的 O/N 乙酰化假设
   limitations:
@@ -20,7 +22,7 @@ rules:
   - 核糖核苷按尿苷糖羟基乙酰化类别外推，未枚举碱基 N-酰化。
   - 原文为 GC 或 GC-MS 方法，离子仅作理论参考。碱性水相不能照用醇标记。
   - 苯环相连的芳香伯胺、糖环及复杂共存基团为类别外推，保持输入环型。不预测产率、选择性或竞争反应。
-  - 不枚举羧基、酰胺、胍基、脲和杂环氮。每个适用位点一次，最多六个位点。
+  - 不枚举羧基、酰胺、胍基、脲和杂环氮。每个适用位点一次，常规最多六个位点。七至八羟基限定双糖只计算全乙酰化。黄酮按槲皮素外推。
   substrates:
   - name: 甘油
     smiles: OCC(O)CO
@@ -36,3 +38,5 @@ rules:
   - https://pubmed.ncbi.nlm.nih.gov/19467067/
   - https://pmc.ncbi.nlm.nih.gov/articles/PMC6302743/
   - https://pubmed.ncbi.nlm.nih.gov/16122277/
+  - https://pubmed.ncbi.nlm.nih.gov/21072559/
+  - https://pmc.ncbi.nlm.nih.gov/articles/PMC6257647/

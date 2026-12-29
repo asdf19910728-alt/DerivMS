@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 from rdkit import Chem
 
+from derivms.reactions.acetyl_scope import flavone_oxygens, linked_sugars
 from derivms.reactions.group_inference import OutsideScope, prepare_amino_acid
 
 
@@ -76,6 +77,8 @@ def identify(original, profile: str):
                 if any(n.GetAtomicNum() == 7 and n.GetIsAromatic()
                        for n in mol.GetAtomWithIdx(carbon).GetNeighbors()):
                     accounted.add(terminal)
+    if profile == "acetyl_v1":
+        accounted.update(flavone_oxygens(mol))
     for atom in mol.GetAtoms():
         if atom.GetIdx() in accounted and not atom.GetFormalCharge():
             continue
@@ -161,7 +164,9 @@ def identify(original, profile: str):
             atom.SetNumExplicitHs(0)
             atom.SetNoImplicit(False)
     Chem.SanitizeMol(mol)
-    if len(acids) > 3 or sulfurs > 1 or alcohols + len(phenols) > (8 if profile == "methoxy_v1" else 6 if unified or acetyl else 3):
+    full_sugar = acetyl and 7 <= alcohols <= 8 and linked_sugars(mol, alcohols)
+    limit = 8 if profile == "methoxy_v1" or full_sugar else 6 if unified or acetyl else 3
+    if len(acids) > 3 or sulfurs > 1 or alcohols + len(phenols) > limit:
         raise OutsideScope("超出羧基、硫醚或羟基数量限制。")
     if unified or profile == "methoxy_v1":
         from derivms.reactions.reducing_sugar import open_reducing_end
@@ -208,7 +213,7 @@ def identify(original, profile: str):
         sites = acids + oxo
     else:
         raise OutsideScope("未登记反应范围。")
-    if acetyl and len(sites) > 6:
+    if acetyl and len(sites) > 6 and not full_sugar:
         raise OutsideScope("乙酸酐单步最多六个位点，未截取部分产物。")
     if not acetyl and len(sites) > 3:
         raise OutsideScope("本版每个底物最多枚举三个可反应位点，未截取部分产物。")

@@ -1,0 +1,24 @@
+--- a/rules/reagents.yaml
++++ b/rules/reagents.yaml
+@@ -8,9 +8,9 @@
+   - {id: dqmb, name: DQmB / diazo chemistry, status: 缩写与具体试剂结构待确认, prediction_enabled: false}
+   - {id: fmp_ts, name: FMP-TS, status: 待文献核验, prediction_enabled: false}
+-  - {id: acetic_anhydride, name: 乙酸酐, status: 无水假设下标记醇、酚、脂肪伯仲胺和苯环芳香伯胺。最多六处，碱性水相不适用醇标记, prediction_enabled: true}
++  - {id: acetic_anhydride, name: 乙酸酐, status: 无水假设下标记醇、酚、脂肪伯仲胺和苯环芳香伯胺。常规最多六处，限定双糖仅全乙酰化，碱性水相不适用醇标记, prediction_enabled: true}
+   - {id: bromoacetic_anhydride, name: 溴乙酸酐, status: 待文献核验, prediction_enabled: false}
+   - {id: bromobenzoic_anhydride, name: 4-溴苯甲酸酐, status: 待文献核验, prediction_enabled: false}
+   - {id: tmt, name: TMT, status: 标签型号与结构待确认, prediction_enabled: false}
+-  - {id: benzoyl_chloride, name: 苯甲酰氯, status: 伯胺、仲胺和酚羟基的 N/O 苯甲酰化，最多三个位点。脂肪醇不参与枚举, prediction_enabled: true}
++  - {id: benzoyl_chloride, name: 苯甲酰氯, status: 脂肪伯仲胺、苯环芳香伯胺和酚羟基的 N/O 苯甲酰化，最多三个位点。脂肪醇不参与枚举, prediction_enabled: true}
+   - {id: fmoc, name: FMOC-Cl, status: 脂肪伯仲胺生成氨基甲酸酯，氨基酸以外为外推, prediction_enabled: true}
+   - {id: methoxy, name: 甲氧胺（MeOX）, status: 醛酮及单环还原糖开链候选，生成 O-甲基肟, prediction_enabled: true}
+--- a/tests/test_knowledge.py
++++ b/tests/test_knowledge.py
+@@ -114,5 +114,5 @@
+     assert graph.rules_available and graph.select("rule")[0].payload["enabled"]
+     assert "doi:10.1016/j.chroma.2024.464872" in graph.entries
+-    assert len(graph.select("source")) == 22  # distinct rule citations and a legacy row
++    assert len(graph.select("source")) == 24  # distinct rule citations and a legacy row
+
+
+End of Acetyl patch.
