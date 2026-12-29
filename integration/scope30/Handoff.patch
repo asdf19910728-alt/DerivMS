@@ -1,0 +1,64 @@
+--- a/PROJECT_STATUS.md
++++ b/PROJECT_STATUS.md
+@@ -71,2 +71,6 @@
+
+ 本机开发版 8509。单步 3NPH 新增中性胍基共存羧酸，乙酸酐新增限定核苷，三种试剂可选胺盐酸盐游离胺假设。95 条中默认 75 条有候选，启用后 81 条。780 项通过。未发布。 本批外审尚未通过。 [范围与验证](docs/reviews/ACIDS_2026-12-29.md)
++
++## 2026-12-29 · 单步官能团扩展 ADR-0030
++
++本机 8510。单步官能团扩展，95 条中默认 78 条有候选，启用盐型后 84 条。项目环境 809 项通过，尚未发布。 本批外审未通过。 [核验记录](docs/reviews/FUNCTIONAL_2026-12-29.md)
+--- a/TASKS.md
++++ b/TASKS.md
+@@ -67,2 +67,6 @@
+
+ 下一步先恢复有效外审，检查剩余 14 条的带电结构与竞争位点，分别核验芳香胺和多磷酸体系的文献边界。历史规则证据提示字段另查。继续保持原单步顺序。 本批外审尚未通过。 [范围与验证](docs/reviews/ACIDS_2026-12-29.md)
++
++## 2026-12-29 · 单步官能团扩展 ADR-0030
++
++继续核验本批待审项，优先补齐有证据的单步反应。对永久电荷、磷酸酐、共存羰基和酰胺类分别整理位点与离子证据，不能仅靠质量增量开放。 本批外审未通过。 [核验记录](docs/reviews/FUNCTIONAL_2026-12-29.md)
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -165,2 +165,6 @@
+
+ 扩展中性胍基羧酸与核苷糖羟基。新增可选盐酸盐游离胺假设、原盐位点回映和双质量差，加入保存恢复、缓存隔离及界面测试。 本批外审尚未通过。 [范围与验证](docs/reviews/ACIDS_2026-12-29.md)
++
++## 2026-12-29 · 单步官能团扩展 ADR-0030
++
++支持限定叔胺和胍鎓内盐、芳香伯胺苯甲酰化、黄酮和限定双糖乙酰化。改进草稿异常提示和新设计的检查点选项复位。 本批外审未通过。 [核验记录](docs/reviews/FUNCTIONAL_2026-12-29.md)
+--- a/docs/HANDOFF.md
++++ b/docs/HANDOFF.md
+@@ -61,2 +61,6 @@
+
+ 服务 127.0.0.1 端口 8509。本机 reports/local/acid29/coverage-verified.xlsx 查看逐条变化，data/reagent_library/2026-12-29/acid 有 Obsidian 和 DeepSeek 草稿。integration/acid29 已应用，历史未提交工作仍须本机保留。门禁 f5e3575，文档另交。 本批外审尚未通过。 [范围与验证](reviews/ACIDS_2026-12-29.md)
++
++## 2026-12-29 · 单步官能团扩展 ADR-0030
++
++本机 8510。11db28a 门禁 809 项通过，reports/local/scope30/coverage-verified.xlsx 查看变化。integration/scope30 已在本机应用，历史未提交文件仍需保留。data/reagent_library/2026-12-29/scope30 保存资料索引。 本批外审未通过。 [核验记录](reviews/FUNCTIONAL_2026-12-29.md)
+--- a/docs/DECISIONS.md
++++ b/docs/DECISIONS.md
+@@ -65,2 +65,6 @@
+
+ [ADR-0029](decisions/0029-acid-salts.md) 限定复杂羧酸、核苷与盐酸盐外推。未迁移数据库。 本批外审尚未通过。 [范围与验证](reviews/ACIDS_2026-12-29.md)
++
++## 2026-12-29 · 单步官能团扩展 ADR-0030
++
++[ADR-0030](decisions/0030-functional-scope.md) 沿用现有工作流与 C 级标记。未开放 P-O-P 反应。 本批外审未通过。 [核验记录](reviews/FUNCTIONAL_2026-12-29.md)
+--- a/docs/TECH_DEBT.md
++++ b/docs/TECH_DEBT.md
+@@ -115,2 +115,6 @@
+
+ 未新增跨层访问。历史 acid_sites_v1 和 benzoyl_v1 候选的优先级及证据摘要可缺省，后续核查显示一致性。保留历史未提交依赖和审阅截断问题。 本批外审尚未通过。 [范围与验证](reviews/ACIDS_2026-12-29.md)
++
++## 2026-12-29 · 单步官能团扩展 ADR-0030
++
++组合规则证据提示和草稿读写错误已改善，无新增架构例外。历史未提交依赖、审阅服务 403 及后续文献核验仍需处理。 本批外审未通过。 [核验记录](reviews/FUNCTIONAL_2026-12-29.md)
+--- a/docs/DATA_CONTRACTS.md
++++ b/docs/DATA_CONTRACTS.md
+@@ -173,2 +173,6 @@
+
+ 单步 steps[].allow_hydrochloride 为可选严格布尔值，缺省 false。启用且实际转换时输出 free_base_smiles、hcl_equivalents 和 free_base_mass_delta。mass_delta 相对原盐，位点按输入去氢重原子从 0 编号。byproducts 中的 Cl 包含形式 HCl。离子 m/z 基于中性产物。旧版不能保证理解此选项。 本批外审尚未通过。 [范围与验证](reviews/ACIDS_2026-12-29.md)
++
++## 2026-12-29 · 单步官能团扩展 ADR-0030
++
++不改变数据库或输入字段。限定双糖七至八醇只输出一个全乙酰化假设，evidence_note 明示限制。形式质子转移保留原始 input_smiles，质量按中性产物计算。 本批外审未通过。 [核验记录](reviews/FUNCTIONAL_2026-12-29.md)
+End of Handoff patch.
