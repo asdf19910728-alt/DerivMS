@@ -79,7 +79,7 @@ def _verify(mol, site, template, expected):
     return inputs[1:], list(map(parse_smiles, byproducts))
 
 
-def _evidence(mol, rule, sites, subset, smiles):
+def _category_evidence(mol, rule, sites, subset):
     if rule.generalization == "benzoyl_v1" and any(s.kind == "aromatic_amine" for s in subset):
         source = "10.1246/nikkashi.1979.631"
         if source not in rule.doi:
@@ -102,8 +102,6 @@ def _evidence(mol, rule, sites, subset, smiles):
         if nucleoside_base(mol):
             note += "核苷仅枚举糖羟基，未排除碱基 N-酰化竞争。"
         return {"priority": "未排序候选", "evidence_note": note, "evidence_doi": source}
-    if rule.generalization not in {"fmoc_v1", "methoxy_v1", "dansyl_no_v1", "unified_v1", "dnph_v1", "dansyl_v1"}:
-        return {}
     info = {"priority": "未排序候选", "evidence_note": "仅有反应类别依据，未验证该结构的相对丰度。",
             "evidence_doi": rule.doi[0]}
     if rule.generalization == "unified_v1":
@@ -112,6 +110,11 @@ def _evidence(mol, rule, sites, subset, smiles):
                 and all(a.GetAtomicNum() in {6, 8} and not a.GetIsAromatic() for a in mol.GetAtoms())):
             info.update(priority="文献条件优先候选" if len(subset) == len(sites) else "部分标记候选",
                         evidence_note="该研究条件下二、三羧酸以完全标记为主。仅作类别提示，不代表本底物实测比例。")
+    return info
+
+
+def _evidence(mol, rule, sites, subset, smiles):
+    info = _category_evidence(mol, rule, sites, subset)
     for ref in rule.substrates:
         if ("literature_mz" in ref and Chem.MolToSmiles(mol) == Chem.MolToSmiles(parse_smiles(ref["smiles"]))
                 and smiles == Chem.MolToSmiles(parse_smiles(ref["product_reference"]))):
@@ -119,7 +122,10 @@ def _evidence(mol, rule, sites, subset, smiles):
                 info["evidence_doi"] = "10.1021/acs.analchem.2c03461"
                 if info["evidence_doi"] not in rule.doi:
                     raise ValueError("缺少双酚 A 对照文献。")
-            info.update(priority="文献对照候选", evidence_note=ref["locator"],
+            note = ref["locator"]
+            if rule.generalization in {"acetyl_v1", "benzoyl_v1"}:
+                note += "。" + info["evidence_note"]
+            info.update(priority="文献对照候选", evidence_note=note,
                         literature_ion=ref["ion"], literature_mz=ref["literature_mz"])
     return info
 

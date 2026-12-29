@@ -36,3 +36,19 @@ def test_permanent_ions_and_phosphate_boundary():
         15*12 + 20*1.00782503223 + 6*14.00307400443 + 10*15.99491461957 + 2*30.97376199842,
         abs=1e-6, rel=0)
     assert len(independent[-1]["site_indices"]) == 2
+
+
+@pytest.mark.parametrize("key", ["fmoc", "dansyl_no"])
+def test_template_matches_are_not_target_selection(key):
+    rows = predict(key, "CCO", "CC(=O)O", "CC(=O)N", "NC(N)=O", "NC(N)=N", "c1cnc[nH]1")
+    assert len(rows) == 6 and all(r["status"] == "不支持" for r in rows)
+    row, = predict(key, "NCCNC(=O)N")
+    assert row["site_indices"] == [0]
+
+
+def test_charged_guanidinium_and_multi_ion_limits():
+    rejected = predict("3nph", "N[C@@H](CCCNC(N)=[NH2+])C(=O)[O-]",
+                       "NC(=[NH2+])NCCC(=O)[O-]", "C[NH+](C)CC([NH+](C)C)(C(=O)[O-])C(=O)[O-]")
+    assert len(rejected) == 3 and all(r["status"] == "不支持" for r in rejected)
+    neutral, = predict("3nph", "CN(C)CCN(C)CC(=O)O")
+    assert neutral["inferred_group"] == "carboxyl"

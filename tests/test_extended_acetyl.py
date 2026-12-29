@@ -40,3 +40,9 @@ def test_no_spillover():
 def test_pentose_hexose_pair():
     row, = predict("acetic_anhydride", "OCC1OC(OC2C(O)C(O)OCC2O)C(O)C(O)C1O")
     assert len(row["site_indices"]) == 7 and row["formula"] == "C25H34O17"
+
+
+def test_high_site_count_requires_disaccharide():
+    rows = predict("acetic_anhydride", "NCC(O)C(O)C(O)C(O)C(O)CO",
+                   "OCC(O)C(O)C(O)C(O)C(O)C(O)C(O)CO", "OCC1OC(O)C(O)C(O)C1C(O)C(O)CO")
+    assert len(rows) == 3 and all(r["status"] == "不支持" for r in rows)

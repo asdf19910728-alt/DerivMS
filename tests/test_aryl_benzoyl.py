@@ -18,6 +18,7 @@ def test_benzanilides(aryl):
 def test_competition_and_exclusions():
     rows = predict("benzoyl_chloride", "Nc1ccc(O)cc1")
     assert [row["site_indices"] for row in rows] == [[0], [5], [0, 5]]
+    assert rows[1]["evidence_doi"] == "10.1016/j.chroma.2024.464872"
     assert rows[-1]["formula"] == "C20H15NO3"
     rejected = predict("benzoyl_chloride", "Nc1ncccc1", "CNc1ccccc1", "CC(=O)Nc1ccccc1")
     assert len(rejected) == 3 and all(r["status"] == "不支持" for r in rejected)
