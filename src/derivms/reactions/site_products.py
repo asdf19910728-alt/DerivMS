@@ -190,14 +190,20 @@ def enumerate_sites(original, rule, request, adducts, composition):
             if rule.generalization == "chloroacetaldehyde_v1":
                 evidence["bridge_indices"] = [subset[0].partner, subset[0].index]
                 evidence["evidence_note"] = "腺嘌呤 N1 与 N6 形成一个乙烯桥，磷酸链未标记，未排除水解。"
-            if rule.generalization == "butanol_v1":
+            fixed_alcohol = rule.generalization == "acetyl_v1" and Chem.GetFormalCharge(original) == 1
+            if fixed_alcohol or rule.generalization == "butanol_v1":
                 if info.formal_charge != 1:
-                    raise ValueError("季铵丁酯产物必须为单阳离子。")
+                    raise ValueError("季铵产物必须为单阳离子。")
                 ions = [dict(adduct="[M]+", charge=1, mz=info.exact_mass, status="固有阳离子，已含电子质量校正")]
-                evidence["evidence_note"] = "丁酯保留季铵正电荷，仅报固有 [M]+，不再加减质子。"
+                evidence["evidence_note"] = "保留季铵正电荷，仅报固有 [M]+，不再加减质子。"
+                if fixed_alcohol:
+                    if "10.1039/b515558d" not in rule.doi:
+                        raise ValueError("缺少胆碱乙酰化来源。")
+                    evidence["evidence_doi"] = "10.1039/b515558d"
+                    evidence["evidence_note"] += "胆碱催化体系外推，未验证反应条件。"
             else:
                 ions = calculate_adducts(smiles, snapshot=adducts)
-            if any(a.GetFormalCharge() for a in original.GetAtoms()) and rule.generalization in {
+            if not fixed_alcohol and any(a.GetFormalCharge() for a in original.GetAtoms()) and rule.generalization in {
                     "unified_v1", "fmoc_v1", "dansyl_no_v1", "acetyl_v1"}:
                 evidence["evidence_note"] += "分子内离子对按形式质子转移计算，不代表实际溶液电荷。"
             if opened:

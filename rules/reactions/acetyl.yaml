@@ -15,10 +15,11 @@ rules:
   - 10.1021/jo051256w
   - 10.1007/s10529-010-0468
   - 10.3390/molecules15074722
+  - 10.1039/b515558d
   conditions:
     scope: 无水条件下的 O/N 乙酰化假设
   limitations:
-  - 可转移质子的内盐按中性形式推断，叔胺不标记，永久电荷不转换。
+  - 可转移质子的内盐按中性形式推断，叔胺不标记，季铵伯醇保留正电荷，氯离子不计入产物 m/z。
   - 核糖核苷按尿苷糖羟基乙酰化类别外推，未枚举碱基 N-酰化。
   - 原文为 GC 或 GC-MS 方法，离子仅作理论参考。碱性水相不能照用醇标记。
   - 苯环相连的芳香伯胺、糖环及复杂共存基团为类别外推，保持输入环型。不预测产率、选择性或竞争反应。
@@ -40,3 +41,4 @@ rules:
   - https://pubmed.ncbi.nlm.nih.gov/16122277/
   - https://pubmed.ncbi.nlm.nih.gov/21072559/
   - https://pmc.ncbi.nlm.nih.gov/articles/PMC6257647/
+  - https://pubmed.ncbi.nlm.nih.gov/16465329/

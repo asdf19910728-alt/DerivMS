@@ -41,6 +41,15 @@ def identify(original, profile: str):
     if profile == "chloroacetaldehyde_v1":
         n6, n1 = selective_sites.adenine_pair(original)
         return original, [Site(n6, "adenine_bridge", partner=n1)]
+    if profile == "acetyl_v1" and Chem.GetFormalCharge(original) == 1:
+        if selective_sites.quaternary_alcohol(original) is None:
+            raise OutsideScope("仅处理限定季铵伯醇。")
+        alcohol = Chem.Mol(original)
+        oxygen = next(a for a in alcohol.GetAtoms() if a.GetAtomicNum() == 8)
+        oxygen.SetNumExplicitHs(0)
+        oxygen.SetNoImplicit(False)
+        Chem.SanitizeMol(alcohol)
+        return alcohol, [Site(oxygen.GetIdx(), "alcohol")]
     if profile == "xanthydrol_v1":
         indices, kind = selective_sites.terminal_amides(original)
         prepared = Chem.Mol(original)

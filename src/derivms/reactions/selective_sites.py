@@ -1,5 +1,8 @@
 """Site predicates for the C-level labels in ADR-0031."""
+from dataclasses import dataclass
+
 from rdkit import Chem
+from rdkit.Chem.rdMolDescriptors import CalcExactMolWt
 
 from derivms.reactions.group_inference import OutsideScope
 
@@ -77,3 +80,48 @@ def terminal_amides(mol):
         if atom.GetAtomicNum() != 6 and any(n.GetAtomicNum() != 6 for n in atom.GetNeighbors()):
             raise OutsideScope("不处理相邻杂原子。")
     return [hit[0] for hit in hits], "urea_n" if len(nitrogens) == 2 else "amide_n"
+
+
+@dataclass(frozen=True)
+class QuaternaryAlcohol:
+    original: Chem.Mol
+    cation: Chem.Mol
+    indices: tuple[int, ...]
+
+    def annotate(self, rows, composition):
+        if self.original.GetNumAtoms() == self.cation.GetNumAtoms():
+            return
+        parts = [self.cation, Chem.MolFromSmiles("[Cl-]")]
+        mass = CalcExactMolWt(self.original)
+        if (composition([self.original]) != composition(parts)
+                or abs(mass - sum(map(CalcExactMolWt, parts))) > 1e-6):
+            raise ValueError("季铵醇与氯离子形式平衡失败。")
+        for row in rows:
+            row["site_indices"] = [self.indices[i] for i in row["site_indices"]]
+            row["site_alternatives"] = [[self.indices[i] for i in group] for group in row["site_alternatives"]]
+            row["spectator_ions"] = ["[Cl-]"]
+            row["mass_delta"] = row["exact_mass"] - mass
+            row["evidence_note"] += "氯离子原样保留在产物离子之外，质量差相对原盐。"
+
+
+def quaternary_alcohol(mol):
+    if not mol.HasSubstructMatch(Chem.MolFromSmarts("[N+;X4;H0]([CX4])([CX4])([CX4])[CX4]")):
+        return None
+    fragments = Chem.GetMolFrags(mol)
+    organic = [p for p in fragments if not (
+        len(p) == 1 and mol.GetAtomWithIdx(p[0]).GetAtomicNum() == 17
+        and mol.GetAtomWithIdx(p[0]).GetFormalCharge() == -1 and not mol.GetAtomWithIdx(p[0]).GetTotalNumHs())]
+    if len(organic) != 1 or len(fragments) > 2:
+        return None
+    atoms = [mol.GetAtomWithIdx(i) for i in organic[0]]
+    if sum(a.GetAtomicNum() == 7 for a in atoms) != 1 or sum(a.GetAtomicNum() == 8 for a in atoms) != 1:
+        return None
+    if any(a.GetAtomicNum() not in (6, 7, 8) or (a.GetAtomicNum() != 7 and a.GetFormalCharge())
+           or (a.GetAtomicNum() == 6 and a.GetHybridization() != Chem.HybridizationType.SP3) for a in atoms):
+        return None
+    if not mol.HasSubstructMatch(Chem.MolFromSmarts("[#6]-[CH2]-[OH]")):
+        return None
+    order = []
+    pieces = Chem.GetMolFrags(mol, asMols=True, fragsMolAtomMapping=order)
+    idx = fragments.index(organic[0])
+    return QuaternaryAlcohol(mol, pieces[idx], tuple(order[idx]))

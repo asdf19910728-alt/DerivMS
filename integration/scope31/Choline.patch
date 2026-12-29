@@ -1,0 +1,56 @@
+--- a/src/derivms/reactions/reaction_engine.py
++++ b/src/derivms/reactions/reaction_engine.py
+@@ -12,4 +12,5 @@
+ from derivms.reactions.group_inference import OutsideScope, infer, prepare_amino_acid
+ from derivms.reactions.site_products import enumerate_sites
++from derivms.reactions.selective_sites import quaternary_alcohol
+ from derivms.reactions.hydrochloride import SUPPORTED, prepare_hydrochloride
+ from derivms.reactions.reaction_registry import SITE_RULES, ReactionRule, validate_rule_version
+@@ -73,11 +74,15 @@
+             raise ValueError('规则未开放或 ID 不匹配。')
+         mol = Chem.RemoveHs(parse_smiles(request.smiles))
+-        if (Chem.GetFormalCharge(mol)
+-                or any(a.GetIsotope() or a.GetNumRadicalElectrons() for a in mol.GetAtoms())):
++        if any(a.GetIsotope() or a.GetNumRadicalElectrons() for a in mol.GetAtoms()):
+             raise UnsupportedReaction('当前规则不支持盐、多组分、带电、同位素或自由基输入。')
+         for atom in mol.GetAtoms():
+             atom.SetAtomMapNum(0)
+         salt = None
+-        if len(Chem.GetMolFrags(mol)) != 1:
++        fixed = quaternary_alcohol(mol) if rule.id == "acetyl_v1" else None
++        if fixed is not None:
++            mol = fixed.cation
++        elif Chem.GetFormalCharge(mol):
++            raise UnsupportedReaction("当前规则不支持此净电荷。")
++        elif len(Chem.GetMolFrags(mol)) != 1:
+             if request.allow_hydrochloride is not True or rule.reagent_id not in SUPPORTED or rule.id not in SITE_RULES:
+                 raise UnsupportedReaction("多组分输入未转换。适用的胺盐酸盐须明确选择游离胺假设。")
+@@ -101,4 +106,6 @@
+             if salt is not None:
+                 salt.annotate(rows)
++            if fixed is not None:
++                fixed.annotate(rows, composition)
+             return rows
+         # Bracketed acid [OH] carries an explicit H into the mapped urea
+--- a/src/derivms/compounds/prediction_cache.py
++++ b/src/derivms/compounds/prediction_cache.py
+@@ -40,6 +40,8 @@
+             products = deepcopy(saved)
+             # Intrinsic cations do not use the neutral adduct table.
+-            if previous != engine.adducts and request.rule_id != "butanol_v1":
++            if previous != engine.adducts:
+                 for product in products:
++                    if [ion["adduct"] for ion in product["adducts"]] == ["[M]+"]:
++                        continue
+                     product["adducts"] = calculate_adducts(product["smiles"], snapshot=engine.adducts)
+             else:
+--- a/tests/test_knowledge.py
++++ b/tests/test_knowledge.py
+@@ -114,5 +114,5 @@
+     assert graph.rules_available and graph.select("rule")[0].payload["enabled"]
+     assert "doi:10.1016/j.chroma.2024.464872" in graph.entries
+-    assert len(graph.select("source")) == 28  # distinct rule citations and a legacy row
++    assert len(graph.select("source")) == 29  # distinct rule citations and a legacy row
+
+
+End of Choline patch.
