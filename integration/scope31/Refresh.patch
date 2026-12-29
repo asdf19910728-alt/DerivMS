@@ -1,0 +1,16 @@
+--- a/src/derivms/compounds/prediction_cache.py
++++ b/src/derivms/compounds/prediction_cache.py
+@@ -9,4 +9,5 @@
+
+ from derivms import __version__
++from derivms.chemistry.exact_mass import calculate_mass
+ from derivms.chemistry.adduct_calculator import calculate_adducts
+ from derivms.reactions.reaction_engine import ReactionEngine
+@@ -42,5 +43,5 @@
+             if previous != engine.adducts:
+                 for product in products:
+-                    if [ion["adduct"] for ion in product["adducts"]] == ["[M]+"]:
++                    if calculate_mass(product["smiles"])["formal_charge"] == 1:
+                         continue
+                     product["adducts"] = calculate_adducts(product["smiles"], snapshot=engine.adducts)
+End of Refresh patch.

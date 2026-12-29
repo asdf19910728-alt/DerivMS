@@ -45,3 +45,11 @@ def test_separate_fragments_rejected_at_both_boundaries(key, s):
     assert row["status"] == "不支持" and not row["smiles"]
     with pytest.raises(OutsideScope, match="单片段"):
         identify(Chem.MolFromSmiles(s), key+"_v1")
+
+
+def test_reagent_atoms_cannot_come_from_an_internal_alcohol():
+    row, = predict("butanol", "C[N+](C)(CCO)CC(=O)[O-]")
+    expected = Chem.MolFromSmiles("C[N+](C)(CCO)CC(=O)OCCCC")
+    assert row["smiles"] == Chem.MolToSmiles(expected)
+    blocked, = predict("xanthydrol", "NC(=O)C(O)C")
+    assert blocked["status"] == "不支持"

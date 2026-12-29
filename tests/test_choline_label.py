@@ -34,3 +34,14 @@ def test_quaternary_alcohol_scope():
     denied = predict("acetic_anhydride", base+".[Br-]", base+".[Cl-].O", base+".[Cl-].[Cl-]",
                      "C[N+](C)(CCO)CCO", "C[N+](C)(C)CC(O)C", "C[N+](C)(C)[O-]")
     assert len(denied) == 6 and all(r["status"] == "不支持" for r in denied)
+
+
+def test_neutral_custom_label_is_not_an_intrinsic_cation():
+    data = task("acetic_anhydride", "CCO", "C[N+](C)(C)CCO")
+    cache, rules, ions = PredictionCache(), load_reaction_rules(), load_adducts()
+    custom = replace(ions, sha256="custom", ions=(("[M]+", 1, 0.0),))
+    first = predict_design(data, rules, cache=cache, adducts=custom)
+    assert first[0]["adducts"][0]["adduct"] == "[M]+"
+    refreshed = predict_design(data, rules, cache=cache, adducts=ions)
+    assert refreshed == predict_design(data, rules, cache=PredictionCache(0), adducts=ions)
+    assert refreshed[1]["adducts"] == first[1]["adducts"]
