@@ -38,6 +38,9 @@ def nucleoside_base(mol):
 
 
 def identify(original, profile: str):
+    # Permitted counterions must already have been isolated by ReactionEngine.
+    if len(Chem.GetMolFrags(original)) != 1:
+        raise OutsideScope("位点识别只接受单片段，不能合并不相连的反应基团。")
     if profile == "chloroacetaldehyde_v1":
         n6, n1 = selective_sites.adenine_pair(original)
         return original, [Site(n6, "adenine_bridge", partner=n1)]

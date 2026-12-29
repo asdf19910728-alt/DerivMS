@@ -29,3 +29,19 @@ def test_cache_switch_and_invalid_ions():
         first, *rest = predict_design(design, rules, cache=cache, adducts=snapshot)
         assert first["adducts"][0]["adduct"] == "[M]+"
         assert len(rest) == 5 and all(r["status"] == "不支持" for r in rest)
+
+
+@pytest.mark.parametrize("key,s", [
+    ("butanol", "C[N+](C)(C)C.CC(=O)[O-]"),
+    ("butanol", "C[N+](C)(C)CC(=O)[O-].CCO"),
+    ("xanthydrol", "NC(=O)C.Cl"),
+    ("chloroacetaldehyde", "Nc1ncnc2c1ncn2C1OC(CO)C(O)C1O.O"),
+])
+def test_separate_fragments_rejected_at_both_boundaries(key, s):
+    from derivms.reactions.site_scope import identify
+    from derivms.reactions.group_inference import OutsideScope
+
+    row, = predict(key, s)
+    assert row["status"] == "不支持" and not row["smiles"]
+    with pytest.raises(OutsideScope, match="单片段"):
+        identify(Chem.MolFromSmiles(s), key+"_v1")

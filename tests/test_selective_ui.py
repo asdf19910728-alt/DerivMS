@@ -31,6 +31,7 @@ def test_ui_ions(local):
     ui.radio[0].set_value("直接输入 SMILES").run(timeout=30)
     for key, s in [("butanol", "C[N+](C)(C)CC(=O)[O-]"),
                    ("chloroacetaldehyde", "Nc1ncnc2c1ncn2C1OC(COP(=O)(O)OP(=O)(O)O)C(O)C1O"),
+                   ("acetic_anhydride", "[Cl-].C[N+](C)(C)CCO"),
                    ("xanthydrol", "NC(N)=O")]:
         next(t for t in ui.text_area if t.label == "SMILES").set_value(s).run(timeout=30)
         click("读取并校验结构")
@@ -42,9 +43,13 @@ def test_ui_ions(local):
         click("生成规则预测产物")
         row, = ui.session_state["predictions"]
         assert row["run_id"] and row["smiles"]
-        expected = ["[M]+"] if key == "butanol" else ["[M+H]+", "[M-H]-"]
+        expected = ["[M]+"] if key in ("butanol", "acetic_anhydride") else ["[M+H]+", "[M-H]-"]
         assert ui.multiselect(key="product_ions").value == expected
         assert resume_prediction(local, row["run_id"]) == [row]
+        if key == "butanol":
+            next(t for t in ui.text_input if t.label == "检查点运行编号").set_value(row["run_id"]).run(timeout=30)
+            click("恢复原批次")
+            assert any(row["run_id"] in msg.value for msg in ui.success)
 
 
 def test_mixed_rows(local):
