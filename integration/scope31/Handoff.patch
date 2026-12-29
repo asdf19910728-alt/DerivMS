@@ -1,0 +1,64 @@
+--- a/PROJECT_STATUS.md
++++ b/PROJECT_STATUS.md
+@@ -75,2 +75,6 @@
+
+ 本机 8510。单步官能团扩展，95 条中默认 78 条有候选，启用盐型后 84 条。项目环境 809 项通过，尚未发布。 本批外审未通过。 [核验记录](docs/reviews/FUNCTIONAL_2026-12-29.md)
++
++## 2026-12-30 · 新增单步试剂与固有离子
++
++本机端口 8511。11 种单步试剂回放 95 条，默认 85 条有候选，启用盐型后 91 条。未发布。 门禁 844 项通过。Claude 已复审，仍有待审和修改意见，整批未通过。 [核验记录](docs/reviews/SELECTIVE_2026-12-30.md)
+--- a/TASKS.md
++++ b/TASKS.md
+@@ -71,2 +71,6 @@
+
+ 继续核验本批待审项，优先补齐有证据的单步反应。对永久电荷、磷酸酐、共存羰基和酰胺类分别整理位点与离子证据，不能仅靠质量增量开放。 本批外审未通过。 [核验记录](docs/reviews/FUNCTIONAL_2026-12-29.md)
++
++## 2026-12-30 · 新增单步试剂与固有离子
++
++后续优先核查胺与酮共存、含氮杂环、酰亚胺与胺氧化物的有效位点和文献。持续扩展库外结构，不依据姓名或质量增量推断。 门禁 844 项通过。Claude 已复审，仍有待审和修改意见，整批未通过。 [核验记录](docs/reviews/SELECTIVE_2026-12-30.md)
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -169,2 +169,6 @@
+
+ 支持限定叔胺和胍鎓内盐、芳香伯胺苯甲酰化、黄酮和限定双糖乙酰化。改进草稿异常提示和新设计的检查点选项复位。 本批外审未通过。 [核验记录](docs/reviews/FUNCTIONAL_2026-12-29.md)
++
++## 2026-12-30 · 新增单步试剂与固有离子
++
++新增正丁醇、氯乙醛和 Xanthydrol 单步路径，乙酸酐支持限定季铵醇。支持固有 [M]+、成桥氮编号及原件归档提示。 门禁 844 项通过。Claude 已复审，仍有待审和修改意见，整批未通过。 [核验记录](docs/reviews/SELECTIVE_2026-12-30.md)
+--- a/docs/HANDOFF.md
++++ b/docs/HANDOFF.md
+@@ -65,2 +65,6 @@
+
+ 本机 8510。11db28a 门禁 809 项通过，reports/local/scope30/coverage-verified.xlsx 查看变化。integration/scope30 已在本机应用，历史未提交文件仍需保留。data/reagent_library/2026-12-29/scope30 保存资料索引。 本批外审未通过。 [核验记录](reviews/FUNCTIONAL_2026-12-29.md)
++
++## 2026-12-30 · 新增单步试剂与固有离子
++
++开发端口 8511。reports/local/scope31/coverage-verified.xlsx 查看覆盖，examples.xlsx 与 structures.zip 为示例。data/reagent_library/2026-12-30/scope31 为资料索引。integration/scope31 增量本机已应用，历史未提交文件仍需保留。 门禁 844 项通过。Claude 已复审，仍有待审和修改意见，整批未通过。 [核验记录](reviews/SELECTIVE_2026-12-30.md)
+--- a/docs/DECISIONS.md
++++ b/docs/DECISIONS.md
+@@ -69,2 +69,6 @@
+
+ [ADR-0030](decisions/0030-functional-scope.md) 沿用现有工作流与 C 级标记。未开放 P-O-P 反应。 本批外审未通过。 [核验记录](reviews/FUNCTIONAL_2026-12-29.md)
++
++## 2026-12-30 · 新增单步试剂与固有离子
++
++[ADR-0031](decisions/0031-selective-labels.md) 和 [ADR-0032](decisions/0032-choline.md) 限定单步标记及阳离子质量。不自动调整输入盐型。 门禁 844 项通过。Claude 已复审，仍有待审和修改意见，整批未通过。 [核验记录](reviews/SELECTIVE_2026-12-30.md)
+--- a/docs/TECH_DEBT.md
++++ b/docs/TECH_DEBT.md
+@@ -119,2 +119,6 @@
+
+ 组合规则证据提示和草稿读写错误已改善，无新增架构例外。历史未提交依赖、审阅服务 403 及后续文献核验仍需处理。 本批外审未通过。 [核验记录](reviews/FUNCTIONAL_2026-12-29.md)
++
++## 2026-12-30 · 新增单步试剂与固有离子
++
++未新增架构例外。保留硬链接归档和物理行上限，改进错误提示。现有原始库 24 条标记、2 条官能团差异单独复核。 门禁 844 项通过。Claude 已复审，仍有待审和修改意见，整批未通过。 [核验记录](reviews/SELECTIVE_2026-12-30.md)
+--- a/docs/DATA_CONTRACTS.md
++++ b/docs/DATA_CONTRACTS.md
+@@ -177,2 +177,6 @@
+
+ 不改变数据库或输入字段。限定双糖七至八醇只输出一个全乙酰化假设，evidence_note 明示限制。形式质子转移保留原始 input_smiles，质量按中性产物计算。 本批外审未通过。 [核验记录](reviews/FUNCTIONAL_2026-12-29.md)
++
++## 2026-12-30 · 新增单步试剂与固有离子
++
++季铵酯产物的 adducts 仅含 [M]+，exact_mass 为电子校正后的离子质量。季铵醇氯盐原氯离子记在 spectator_ions，mass_delta 相对原始输入。氯乙醛桥的 bridge_indices 顺序为 N1、N6，site_indices 只列 N6 以计一次标记。 门禁 844 项通过。Claude 已复审，仍有待审和修改意见，整批未通过。 [核验记录](reviews/SELECTIVE_2026-12-30.md)
+End of Handoff patch.
