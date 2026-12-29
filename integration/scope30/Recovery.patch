@@ -1,0 +1,80 @@
+--- a/app/pages/01_derivatization.py
++++ b/app/pages/01_derivatization.py
+@@ -24,5 +24,5 @@
+     for key in list(st.session_state):
+         if key.startswith(("step_reagent_", "step_condition_", "step_sites_", "step_search_", "step_salt_")) or key in (
+-            "step_memory", "product_ions", "reaction_mode", "step_count", "structure_confirm", "target_ids", "preview_target",
++            "step_memory", "checkpoint_opt_in", "product_ions", "reaction_mode", "step_count", "structure_confirm", "target_ids", "preview_target",
+             "output_ids", "include_structures", "project_name", "predictions", "prediction_key",
+             "product_ids", "include_product_structures", "preview_product"):
+@@ -51,5 +51,5 @@
+ st.title("衍生化设计")
+ st.caption("目标物与结构确认 → 单步或多步模式 → 逐步选择试剂与导出")
+-st.info("单步预测 · 乙酸酐按无水条件标记醇、酚和适用胺。3NPH 识别醛酮、羧基和中性磷酸单酯。DNPH、PFBHA 与甲氧胺用于醛酮。3NPH 和甲氧胺可推断部分还原糖开链产物。FMOC-Cl 用于脂肪伯仲胺，苯甲酰氯与丹磺酰氯还可标记酚羟基。")
++st.info("单步预测 · 乙酸酐按无水条件标记醇、酚和适用胺。3NPH 识别醛酮、羧基和中性磷酸单酯。DNPH、PFBHA 与甲氧胺用于醛酮。3NPH 和甲氧胺可推断部分还原糖开链产物。FMOC-Cl 用于脂肪伯仲胺，苯甲酰氯与丹磺酰氯还可标记酚羟基。苯甲酰氯也适用于苯环上的芳香伯胺。")
+ factory = sessions()
+ try:
+@@ -156,5 +156,5 @@
+     valid_ids = [t["id"] for t in targets if t["valid"]]
+     lookup = {t["id"]: t for t in targets}
+-    saved_ids = [t["id"] for t in targets if t.get("confirmed")]
++    saved_ids = [t["id"] for t in targets if t.get("confirmed") and t["valid"]]
+     selected_ids = st.multiselect("纳入方案的目标物", valid_ids, default=saved_ids or valid_ids,
+                                  format_func=lambda i: lookup[i]["name"] + " · " + i, key="target_ids")
+@@ -253,6 +253,10 @@
+     design["project_name"] = project_name
+     if st.button("保存项目草稿", disabled=not project_name.strip() or any(not s["reagent_id"] for s in steps)):
+-        save_project(factory, project_name, {**design, "schema_version": 2, "status": "draft"})
+-        st.success("项目已保存在本地数据库。")
++        try:
++            save_project(factory, project_name, {**design, "schema_version": 2, "status": "draft"})
++        except (ValueError, OSError, RuntimeError, TypeError):
++            st.error("草稿未保存，请检查本机数据库和写入权限。当前编辑内容仍在会话中。")
++        else:
++            st.success("项目已保存在本地数据库。")
+
+     st.subheader("输出列表")
+@@ -288,5 +292,5 @@
+         cache.clear()
+         st.success("已清空计算缓存，已有结果保持不变。")
+-    resumable = trace_enabled and st.checkbox("保存可恢复检查点（含原始输入与结果，仅限本机）")
++    resumable = trace_enabled and st.checkbox("保存可恢复检查点（含原始输入与结果，仅限本机）", key="checkpoint_opt_in")
+     if st.button("生成规则预测产物", disabled=not design.get("targets") or any(not s['reagent_id'] for s in steps)):
+         st.session_state.pop("predictions", None)
+@@ -306,5 +310,10 @@
+                 st.stop()
+         else:
+-            st.session_state['predictions'] = predict_design(design, rules, adducts=adducts, cache=cache, progress=update)
++            try:
++                st.session_state['predictions'] = predict_design(
++                    design, rules, adducts=adducts, cache=cache, progress=update)
++            except (ValueError, OSError, RuntimeError, TypeError):
++                st.error("本次预测未完成，请检查输入与规则。已清除旧结果。")
++                st.stop()
+         st.session_state['prediction_key'] = signature
+     predictions = st.session_state.get('predictions', [])
+--- a/src/derivms/database/project_repository.py
++++ b/src/derivms/database/project_repository.py
+@@ -3,4 +3,5 @@
+
+ from sqlalchemy import select
++from sqlalchemy.exc import SQLAlchemyError
+ from derivms.database.models import Project
+
+@@ -15,7 +16,10 @@
+     if not name.strip():
+         raise ValueError("项目名称不能为空。")
+-    with factory.begin() as session:
+-        project = Project(name=name.strip(), payload=deepcopy(payload))
+-        session.add(project)
+-        session.flush()
+-        return project.id
++    try:
++        with factory.begin() as session:
++            project = Project(name=name.strip(), payload=deepcopy(payload))
++            session.add(project)
++            session.flush()
++            return project.id
++    except SQLAlchemyError as exc:
++        raise RuntimeError("项目草稿写入失败。") from exc
+End of Recovery patch.
