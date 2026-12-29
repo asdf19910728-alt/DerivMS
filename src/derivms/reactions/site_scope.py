@@ -135,9 +135,10 @@ def identify(original, profile: str):
                 continue
             if (unified or amine_scope) and atom.GetIsAromatic():
                 continue
-            if (acetyl and atom.GetDegree() == 1 and atom.GetTotalNumHs() == 2
+            if ((acetyl or profile == "benzoyl_v1") and atom.GetDegree() == 1 and atom.GetTotalNumHs() == 2
                     and atom.GetNeighbors()[0].GetIsAromatic()
-                    and any(all(mol.GetAtomWithIdx(j).GetAtomicNum() == 6 for j in ring)
+                    and any(all(mol.GetAtomWithIdx(j).GetAtomicNum() == 6 and mol.GetAtomWithIdx(j).GetIsAromatic()
+                                for j in ring)
                             and len(ring) == 6 and atom.GetNeighbors()[0].GetIdx() in ring
                             for ring in mol.GetRingInfo().AtomRings())):
                 amines.append(Site(i, "aromatic_amine"))

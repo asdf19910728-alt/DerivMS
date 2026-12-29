@@ -1,0 +1,20 @@
+--- a/src/derivms/reactions/reaction_registry.py
++++ b/src/derivms/reactions/reaction_registry.py
+@@ -93,5 +93,6 @@
+             "dansyl_v1": ("dansyl_phenol_v1", "dansyl", ["phenol"]),
+             "acid_sites_v1": ("3nph_sites_v1", "3nph_edc_multi", ["carboxyl", "aldehyde", "ketone"]),
+-            "benzoyl_v1": ("benzoyl_sites_v1", "benzoyl_chloride", ["primary_amine", "secondary_amine", "phenol"]),
++            "benzoyl_v1": ("benzoyl_sites_v1", "benzoyl_chloride",
++                           ["primary_amine", "secondary_amine", "phenol", "aromatic_amine"]),
+             "monoacid_v2": ("3nph_edc_linear_acids_v1", "3nph_edc", ["carboxyl"]),
+             "monoacid_v1": ("3nph_edc_linear_acids_v1", "3nph_edc", ["carboxyl"]),
+--- a/tests/test_knowledge.py
++++ b/tests/test_knowledge.py
+@@ -114,5 +114,5 @@
+     assert graph.rules_available and graph.select("rule")[0].payload["enabled"]
+     assert "doi:10.1016/j.chroma.2024.464872" in graph.entries
+-    assert len(graph.select("source")) == 21  # distinct rule citations and a legacy row
++    assert len(graph.select("source")) == 22  # distinct rule citations and a legacy row
+
+
+End of Benzoyl patch.

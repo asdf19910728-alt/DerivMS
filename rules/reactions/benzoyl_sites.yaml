@@ -8,6 +8,7 @@ rules:
   - primary_amine
   - secondary_amine
   - phenol
+  - aromatic_amine
   reaction_smarts: '[N&H1,N&H2,O&H1;+0:1].[C:2](=[O:3])([Cl:4])[c:5]>>[*:1][C:2](=[O:3])[c:5].[ClH:4]'
   reagent_smiles:
   - O=C(Cl)c1ccccc1
@@ -15,7 +16,9 @@ rules:
   - Cl
   doi:
   - 10.1016/j.chroma.2024.464872
+  - 10.1246/nikkashi.1979.631
   limitations:
+  - 苯环连接芳香伯胺仅枚举一次苯甲酰化，过量试剂可进一步酰化。
   - 仅计算伯仲胺及酚羟基。未枚举脂肪醇、羧基副反应或水解。
   - HCl 仅作净反应平衡，按中性形式计算，不推断产物比例。
   substrates:
@@ -32,3 +35,4 @@ rules:
     scope: 单步候选组合，未验证条件与选择性
   source_urls:
   - https://doi.org/10.1016/j.chroma.2024.464872
+  - https://doi.org/10.1246/nikkashi.1979.631

@@ -79,6 +79,12 @@ def _verify(mol, site, template, expected):
 
 
 def _evidence(mol, rule, sites, subset, smiles):
+    if rule.generalization == "benzoyl_v1" and any(s.kind == "aromatic_amine" for s in subset):
+        source = "10.1246/nikkashi.1979.631"
+        if source not in rule.doi:
+            raise ValueError("缺少芳香伯胺苯甲酰化来源。")
+        return {"priority": "未排序候选", "evidence_doi": source,
+                "evidence_note": "芳香伯胺每个氮仅标记一次，未排除进一步酰化或水解。"}
     if rule.generalization == "acetyl_v1":
         note = "无水乙酰化假设，未实测。"
         if any(s.kind == "alcohol" for s in subset):
