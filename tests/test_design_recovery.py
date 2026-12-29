@@ -48,3 +48,20 @@ def test_recovery(tmp_path, monkeypatch, trace):
         click("生成规则预测产物")
         assert any("预测未完成" in e.value for e in ui.error)
         assert "predictions" not in ui.session_state
+
+
+def test_list_read_error(tmp_path, monkeypatch):
+    from sqlalchemy.exc import SQLAlchemyError
+
+    factory = initialize_database(tmp_path / "test.db")
+    monkeypatch.setattr(common, "sessions", lambda: factory)
+
+    def unavailable():
+        raise SQLAlchemyError("private driver details")
+
+    original = project_repository.list_projects
+    monkeypatch.setattr(project_repository, "list_projects", lambda _: original(unavailable))
+    ui = AppTest.from_file("app/pages/01_derivatization.py").run(timeout=30)
+    assert not ui.exception
+    assert any("无法读取本地项目" in e.value for e in ui.error)
+    assert all("private" not in e.value for e in ui.error)
