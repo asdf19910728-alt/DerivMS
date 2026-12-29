@@ -1,0 +1,19 @@
+--- a/tests/test_ui.py
++++ b/tests/test_ui.py
+@@ -86,4 +86,7 @@
+     assert app.selectbox(key="step_reagent_1").value == "3nph_edc"
+     options = app.selectbox(key="step_reagent_1").options
++    added = {"正丁醇（盐酸体系）", "氯乙醛（CAA）", "9-羟基氧杂蒽（Xanthydrol）"}
++    assert len(options) == len(set(options)) == 16 and added <= set(options)
++    options = [name for name in options if name not in added]
+     assert len(options) == 13 and options.count("3NPH") == 1
+     assert len([name for name in options if name not in {"DNPH", "丹磺酰氯（DnsCl）", "FMOC-Cl", "甲氧胺（MeOX）"}]) == 9
+@@ -142,4 +145,7 @@
+     app.text_input(key="step_search_0").set_value("苯甲").run(timeout=30)
+     options = app.selectbox(key="step_reagent_0").options
++    added = {"正丁醇（盐酸体系）", "氯乙醛（CAA）", "9-羟基氧杂蒽（Xanthydrol）"}
++    assert len(options) == len(set(options)) == 16 and added <= set(options)
++    options = [name for name in options if name not in added]
+     assert len(options) == 13 and options.count("3NPH") == 1
+     assert len([name for name in options if name not in {"DNPH", "丹磺酰氯（DnsCl）", "FMOC-Cl", "甲氧胺（MeOX）"}]) == 9
+End of Catalog patch.
