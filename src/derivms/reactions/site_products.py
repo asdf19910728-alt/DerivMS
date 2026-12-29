@@ -10,7 +10,7 @@ from derivms.chemistry.structure_parser import parse_smiles
 from derivms.chemistry.structure_validator import inspect_structure
 from derivms.reactions.group_inference import OutsideScope
 from derivms.reactions.reducing_sugar import open_reducing_end
-from derivms.reactions.site_scope import Site, identify
+from derivms.reactions.site_scope import Site, identify, nucleoside_base
 
 
 def _edit(mol, site: Site, profile):
@@ -83,6 +83,8 @@ def _evidence(mol, rule, sites, subset, smiles):
         note = "无水乙酰化假设，未实测。"
         if any(s.kind == "alcohol" for s in subset):
             note += "含醇羟基标记，不适用于文献中的碱性水相条件。"
+        if nucleoside_base(mol):
+            note += "核苷仅枚举糖羟基，未排除碱基 N-酰化竞争。"
         return {"priority": "未排序候选", "evidence_note": note, "evidence_doi": rule.doi[0]}
     if rule.generalization not in {"fmoc_v1", "methoxy_v1", "dansyl_no_v1", "unified_v1", "dnph_v1", "dansyl_v1"}:
         return {}

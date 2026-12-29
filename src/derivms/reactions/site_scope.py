@@ -13,6 +13,27 @@ class Site:
     oxygen: int = -1
 
 
+def nucleoside_base(mol):
+    """Only the aromatic system bonded to a ribose-like N-glycoside."""
+    matches = mol.GetSubstructMatches(Chem.MolFromSmarts(
+        "[n;r5,r6]-[CH;R1]1[O;R1][CH;R1]([CH2][OH])[CH;R1]([OH])[CH;R1]1[OH]"))
+    if len(matches) != 1:
+        return set()
+    base = set()
+    queue = [matches[0][0]]
+    while queue:
+        idx = queue.pop()
+        if idx not in base:
+            base.add(idx)
+            queue.extend(b.GetOtherAtomIdx(idx) for b in mol.GetAtomWithIdx(idx).GetBonds()
+                         if b.GetIsAromatic())
+    extra = set(range(mol.GetNumAtoms())) - base - set(matches[0])
+    if any(mol.GetAtomWithIdx(i).GetDegree() != 1
+           or mol.GetAtomWithIdx(i).GetAtomicNum() not in (7, 8) for i in extra):
+        return set()
+    return base
+
+
 def identify(original, profile: str):
     unified = profile == "unified_v1"
     dnph = profile in {"dnph_v1", "methoxy_v1"}
@@ -42,13 +63,16 @@ def identify(original, profile: str):
                 oxygen.SetNumExplicitHs(0)
                 oxygen.SetNoImplicit(False)
         Chem.SanitizeMol(mol)
-        if phosphates and unified:
-            # Exocyclic amino and lactam groups on aromatic nucleotide bases.
-            for pattern in ("[c;r6]~[NH2]", "[c;r6]=[OX1]"):
-                for carbon, terminal in mol.GetSubstructMatches(Chem.MolFromSmarts(pattern)):
-                    if any(n.GetAtomicNum() == 7 and n.GetIsAromatic()
-                           for n in mol.GetAtomWithIdx(carbon).GetNeighbors()):
-                        accounted.add(terminal)
+    base = nucleoside_base(mol) if profile == "acetyl_v1" else set()
+    if (phosphates and unified) or base:
+        # Exocyclic amino and lactam groups are not free amines or ketones.
+        for pattern in ("[c;r6]~[NH2]", "[c;r6]=[OX1]"):
+            for carbon, terminal in mol.GetSubstructMatches(Chem.MolFromSmarts(pattern)):
+                if base and carbon not in base:
+                    continue
+                if any(n.GetAtomicNum() == 7 and n.GetIsAromatic()
+                       for n in mol.GetAtomWithIdx(carbon).GetNeighbors()):
+                    accounted.add(terminal)
     for atom in mol.GetAtoms():
         if atom.GetIdx() in accounted and not atom.GetFormalCharge():
             continue
@@ -155,6 +179,8 @@ def identify(original, profile: str):
             raise OutsideScope("该试剂需要醛酮，暂不处理共存游离胺。")
         sites = oxo
     elif acetyl:
+        if base and (amines or phenols or len(alcohol_sites) != 3):
+            raise OutsideScope("核苷仅枚举三个核糖羟基。")
         sites = amines + phenols + alcohol_sites
         if not sites or oxo:
             raise OutsideScope("乙酸酐需要游离醇、酚或适用的胺，暂不处理共存醛酮。")
