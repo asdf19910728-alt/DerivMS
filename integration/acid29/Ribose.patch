@@ -7,3 +7,4 @@
 +    assert len(graph.select("source")) == 20  # distinct rule citations and a legacy row
 
 
+End of Ribose integration patch.

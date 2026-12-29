@@ -23,5 +23,7 @@ def test_ribose_only(base, formula):
 
 
 def test_no_broad_aromatic_amine_or_phosphate():
-    for row in predict("acetic_anhydride", "Nc1ncccc1", "Nc1ncnc2c1ncn2C1OC(COP(=O)(O)O)C(O)C1O"):
+    rows = predict("acetic_anhydride", "Nc1ncccc1", "Nc1ncnc2c1ncn2C1OC(COP(=O)(O)O)C(O)C1O")
+    assert len(rows) == 2
+    for row in rows:
         assert not row["smiles"] and row["status"] == "不支持"

@@ -18,6 +18,8 @@ def test_guanidino_acid(s, formula):
 
 
 def test_competing_sites_and_old_scope():
-    for row in predict("3nph", "N=C(N)NCCC(N)C(=O)O", "N=C(N)NCC=O", "NC(=N)N", "N=C(N)NCCC(=O)[O-]"):
+    rows = predict("3nph", "N=C(N)NCCC(N)C(=O)O", "N=C(N)NCC=O", "NC(=N)N", "N=C(N)NCCC(=O)[O-]")
+    assert len(rows) == 4
+    for row in rows:
         assert row["status"] == "不支持" and not row["smiles"]
     assert not predict("3nph_edc", "N=C(N)NCCC(=O)O")[0]["smiles"]

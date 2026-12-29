@@ -35,7 +35,9 @@ def test_bounds():
     design = task("dansyl_no", "C[N+](C)(C)C.[Cl-]", "C[NH3+].[Br-]", SALT+".O",
                   SALT+".[Cl-]", "C[NH3+].C[NH3+].[Cl-].[Cl-]", "C[NH3+].[Cl-].[Na+].[Cl-]")
     design["steps"][0]["allow_hydrochloride"] = True
-    assert all(not r["smiles"] for r in predict_design(design, load_reaction_rules()))
+    rejected = predict_design(design, load_reaction_rules())
+    assert len(rejected) == 6
+    assert all(not r["smiles"] and r["status"] == "不支持" for r in rejected)
     design = task("3nph", "[NH3+]CC(=O)O.[Cl-]")
     design["steps"][0]["allow_hydrochloride"] = True
     assert not predict_design(design, load_reaction_rules())[0]["smiles"]
@@ -85,3 +87,38 @@ def test_salt_workflow(tmp_path, monkeypatch):
     ui.checkbox(key=key).uncheck().run(timeout=30)
     click("生成规则预测产物")
     assert not ui.session_state["predictions"][0]["smiles"]
+
+
+def test_manual_indices_rejected_even_for_chloride_first():
+    from derivms.reactions.reaction_engine import PredictionRequest, ReactionEngine, UnsupportedReaction
+
+    rule = next(r for r in load_reaction_rules() if r.reagent_id == "dansyl_no")
+    for index in (0, 1, 4):
+        request = PredictionRequest(smiles=SALT, rule_id=rule.id, allow_hydrochloride=True,
+                                    target_atom_indices=[index])
+        with pytest.raises(UnsupportedReaction, match="不接受手动指定位点"):
+            ReactionEngine().predict(request, rule)
+
+
+def test_saved_salt_and_export():
+    from io import BytesIO
+    import json
+
+    import openpyxl
+
+    from derivms.compounds.design_service import normalize_design
+    from derivms.export.design_export import export_design
+
+    design = normalize_design(task("dansyl_no", SALT))
+    design["targets"][0]["confirmed"] = True
+    design["steps"][0]["allow_hydrochloride"] = True
+    restored = normalize_design(json.loads(json.dumps(design)))
+    assert restored["steps"][0]["allow_hydrochloride"] is True
+    rows = predict_design(restored, load_reaction_rules())
+    assert len(rows) == 2
+    book = openpyxl.load_workbook(BytesIO(export_design(rows, True, "product")))
+    headers, *values = book.active.values
+    for row in values:
+        assert row[headers.index("input_smiles")] == SALT
+        assert row[headers.index("free_base_smiles")] == "NCCN"
+        assert str(row[headers.index("hcl_equivalents")]) == "2"

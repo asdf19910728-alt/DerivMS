@@ -110,3 +110,4 @@
 +    assert len(graph.select("source")) == 21  # distinct rule citations and a legacy row
 
 
+End of Salt integration patch.
