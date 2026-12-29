@@ -63,6 +63,11 @@ def show_product(row: dict, labels: list[str]) -> None:
         if len(row.get("site_alternatives", [])) > 1:
             st.caption("同一结构的等效标记组合 · " + " 或 ".join(
                 " + ".join(map(str, sites)) for sites in row["site_alternatives"]))
+        if row.get("hcl_equivalents"):
+            st.caption(f"原盐含 {row['hcl_equivalents']} 当量 HCl，按游离胺计算。"
+                       f"相对游离胺质量差 {row['free_base_mass_delta']:+.6f} Da，"
+                       f"相对原盐 {row['mass_delta']:+.6f} Da。")
+            st.code(row["free_base_smiles"], language=None)
         if row.get("priority"):
             st.write(row["priority"])
             if row.get("conditions", {}).get("study"):

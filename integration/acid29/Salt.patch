@@ -1,0 +1,112 @@
+--- a/src/derivms/reactions/reaction_engine.py
++++ b/src/derivms/reactions/reaction_engine.py
+@@ -12,4 +12,5 @@
+ from derivms.reactions.group_inference import OutsideScope, infer, prepare_amino_acid
+ from derivms.reactions.site_products import enumerate_sites
++from derivms.reactions.hydrochloride import SUPPORTED, prepare_hydrochloride
+ from derivms.reactions.reaction_registry import SITE_RULES, ReactionRule, validate_rule_version
+
+@@ -19,4 +20,5 @@
+     rule_id: str
+     target_atom_indices: list[int] = Field(default_factory=list)
++    allow_hydrochloride: bool = Field(default=False, strict=True)
+     max_products: int = Field(default=100, ge=1, le=10000)
+
+@@ -71,9 +73,19 @@
+             raise ValueError('规则未开放或 ID 不匹配。')
+         mol = Chem.RemoveHs(parse_smiles(request.smiles))
+-        if (len(Chem.GetMolFrags(mol)) != 1 or Chem.GetFormalCharge(mol)
++        if (Chem.GetFormalCharge(mol)
+                 or any(a.GetIsotope() or a.GetNumRadicalElectrons() for a in mol.GetAtoms())):
+             raise UnsupportedReaction('当前规则不支持盐、多组分、带电、同位素或自由基输入。')
+         for atom in mol.GetAtoms():
+             atom.SetAtomMapNum(0)
++        salt = None
++        if len(Chem.GetMolFrags(mol)) != 1:
++            if request.allow_hydrochloride is not True or rule.reagent_id not in SUPPORTED or rule.id not in SITE_RULES:
++                raise UnsupportedReaction("多组分输入未转换。适用的胺盐酸盐须明确选择游离胺假设。")
++            rule.check_scope()
++            try:
++                salt = prepare_hydrochloride(mol, composition)
++            except OutsideScope as exc:
++                raise UnsupportedReaction(str(exc)) from exc
++            mol = salt.mol
+         reference = next((s for s in rule.substrates if connectivity(parse_smiles(s['smiles'])) == connectivity(mol)), None)
+         if rule.id in SITE_RULES or rule.generalization in SITE_RULES.values():
+@@ -87,4 +99,6 @@
+             ):
+                 raise ValueError("组合产物与核验参考不符。")
++            if salt is not None:
++                salt.annotate(rows)
+             return rows
+         # Bracketed acid [OH] carries an explicit H into the mapped urea
+--- a/src/derivms/compounds/prediction_cache.py
++++ b/src/derivms/compounds/prediction_cache.py
+@@ -32,5 +32,5 @@
+         # Preserve exact input ordering for site indices. No canonicalization.
+         key = (ReactionEngine.predict, context, request.smiles, request.rule_id,
+-               tuple(request.target_atom_indices), request.max_products)
++               tuple(request.target_atom_indices), request.max_products, request.allow_hydrochloride is True)
+         hit = self._entries.get(key)
+         if hit is None:
+--- a/src/derivms/compounds/prediction_service.py
++++ b/src/derivms/compounds/prediction_service.py
+@@ -88,5 +88,6 @@
+                 for handle, rule in candidates:
+                     try:
+-                        request = PredictionRequest(smiles=target['smiles'], rule_id=rule.id)
++                        request = PredictionRequest(smiles=target['smiles'], rule_id=rule.id,
++                                                    allow_hydrochloride=step.get("allow_hydrochloride", False))
+                         products = cache.predict(engine, request, handle, contexts[id(rule)])
+                         if not products:
+--- a/src/derivms/compounds/design_service.py
++++ b/src/derivms/compounds/design_service.py
+@@ -29,4 +29,5 @@
+     for step in steps:
+         if (not isinstance(step, dict)
++                or type(step.get("allow_hydrochloride", False)) is not bool
+                 or not all(isinstance(step.get(key, ""), str) for key in ("sites_note", "conditions_note"))
+                 or (step.get("reagent_id") is not None and not isinstance(step["reagent_id"], str))):
+--- a/app/pages/01_derivatization.py
++++ b/app/pages/01_derivatization.py
+@@ -4,4 +4,5 @@
+ import streamlit as st
+
++from derivms.reactions.hydrochloride import SUPPORTED as SALT_REAGENTS
+ from app.trace_browser import show_history
+ from derivms.database import trace_repository
+@@ -22,5 +23,5 @@
+ def reset_widgets():
+     for key in list(st.session_state):
+-        if key.startswith(("step_reagent_", "step_condition_", "step_sites_", "step_search_")) or key in (
++        if key.startswith(("step_reagent_", "step_condition_", "step_sites_", "step_search_", "step_salt_")) or key in (
+             "step_memory", "product_ions", "reaction_mode", "step_count", "structure_confirm", "target_ids", "preview_target",
+             "output_ids", "include_structures", "project_name", "predictions", "prediction_key",
+@@ -184,5 +185,5 @@
+     if previous_mode != reaction_mode:
+         for widget in list(st.session_state):
+-            if widget.startswith(("step_condition_", "step_sites_", "step_reagent_", "step_search_")):
++            if widget.startswith(("step_condition_", "step_sites_", "step_reagent_", "step_search_", "step_salt_")):
+                 del st.session_state[widget]
+         if reaction_mode in memory:
+@@ -236,4 +237,11 @@
+         conditions = st.text_input(f"步骤 {index + 1} 条件备注", old.get("conditions_note", ""), key=f"step_condition_{index}")
+         steps.append({"reagent_id": reagent, "sites_note": sites, "conditions_note": conditions})
++        if (reaction_mode == modes[0] and reagent in SALT_REAGENTS
++                and any(t.get("confirmed") and "." in (t.get("smiles") or "") for t in targets)):
++            if st.checkbox("按游离胺预测计量匹配的盐酸盐（保留原始盐型）",
++                           value=old_reagent == reagent and old.get("allow_hydrochloride") is True,
++                           key=f"step_salt_{index}_{reagent}",
++                           help="对本批次生效。仅处理一个有机片段与 1–4 个氯离子匹配的伯仲胺盐酸盐，其他混合物仍拒绝。"):
++                steps[-1]["allow_hydrochloride"] = True
+     memory[reaction_mode] = steps + saved_steps[len(steps):]
+     design["steps"] = steps
+--- a/tests/test_knowledge.py
++++ b/tests/test_knowledge.py
+@@ -114,5 +114,5 @@
+     assert graph.rules_available and graph.select("rule")[0].payload["enabled"]
+     assert "doi:10.1016/j.chroma.2024.464872" in graph.entries
+-    assert len(graph.select("source")) == 20  # distinct rule citations and a legacy row
++    assert len(graph.select("source")) == 21  # distinct rule citations and a legacy row
+
+

@@ -16,6 +16,7 @@ rules:
   doi:
   - 10.1021/ac900166a
   - 10.1021/acs.analchem.2c03461
+  - 10.1016/bs.mie.2025.01.066
   conditions:
     scope: 未标记同位素的丹磺酰氯，伯仲胺与酚羟基
   limitations:
@@ -37,3 +38,4 @@ rules:
   source_urls:
   - https://doi.org/10.1021/ac900166a
   - https://doi.org/10.1021/acs.analchem.2c03461
+  - https://pmc.ncbi.nlm.nih.gov/articles/PMC12683670/
