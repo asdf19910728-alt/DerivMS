@@ -1,0 +1,38 @@
+--- a/app/pages/01_derivatization.py
++++ b/app/pages/01_derivatization.py
+@@ -51,5 +51,5 @@
+ st.title("衍生化设计")
+ st.caption("目标物与结构确认 → 单步或多步模式 → 逐步选择试剂与导出")
+-st.info("单步预测 · 乙酸酐按无水条件标记醇、酚和适用胺。3NPH 识别醛酮、羧基和中性磷酸单酯。DNPH、PFBHA 与甲氧胺用于醛酮。3NPH 和甲氧胺可推断部分还原糖开链产物。FMOC-Cl 用于脂肪伯仲胺，苯甲酰氯与丹磺酰氯还可标记酚羟基。苯甲酰氯也适用于苯环上的芳香伯胺。")
++st.info("单步预测 · 乙酸酐按无水条件标记醇、酚和适用胺。3NPH 识别醛酮、羧基和中性磷酸单酯。DNPH、PFBHA 与甲氧胺用于醛酮。3NPH 和甲氧胺可推断部分还原糖开链产物。FMOC-Cl 用于脂肪伯仲胺，苯甲酰氯与丹磺酰氯还可标记酚羟基。苯甲酰氯也适用于苯环上的芳香伯胺。正丁醇可标记季铵羧酸内盐，氯乙醛用于腺苷类，Xanthydrol 用于限定伯酰胺和脲。")
+ factory = sessions()
+ try:
+@@ -124,5 +124,5 @@
+     candidate = st.text_area("SMILES", placeholder="CC(O)C(=O)O")
+ else:
+-    st.caption("CSV / XLSX：名称、SMILES 两列，可有其他原始字段；XLSX 默认读取第一个工作表。每次最多 1000 行、5 MB。同名记录不会合并。")
++    st.caption("CSV / XLSX：名称、SMILES 两列，可有其他原始字段；XLSX 默认读取第一个工作表。表格最多 1000 个数据行（含空行，不含表头），结构文件最多 1000 条，文件最多 5 MB。同名记录不会合并。")
+     st.download_button("下载 CSV 列名模板", "名称,SMILES\n".encode("utf-8-sig"), "targets-template.csv", "text/csv")
+     upload = st.file_uploader("上传多化合物列表或 ChemDraw 等工具导出的 MOL/SDF", type=["csv", "xlsx", "mol", "sdf"], key="targets_upload")
+@@ -132,10 +132,17 @@
+             data = upload.getvalue()
+             targets = read_batch(data, upload.name, sheet_name.strip() or None)
+-            archived = archive_input(data, upload.name, ROOT / "data/originals")
++        except ValueError as exc:
++            st.error("上传读取失败：" + str(exc))
++        except (KeyError, OSError, BadZipFile):
++            st.error("无法解析上传文件，请核对格式与工作表。")
++        else:
++            try:
++                archived = archive_input(data, upload.name, ROOT / "data/originals")
++            except (ValueError, OSError):
++                st.error("原件归档失败，当前方案已保留。请检查本地存储的写入权限和硬链接支持。")
++                st.stop()
+             use_design({"stage": 1, "targets": targets, "steps": [], "schema_version": 2,
+                         "project_name": upload.name + " · 衍生化草稿", "source_archive": archived.name})
+             st.rerun()
+-        except (ValueError, KeyError, OSError, BadZipFile) as exc:
+-            st.error("上传读取失败：" + str(exc))
+
+ if mode != "批量列表 / 结构文件上传" and st.button("读取并校验结构", type="primary", disabled=not candidate):
+End of Workflow patch.
