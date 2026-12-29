@@ -8,6 +8,7 @@ from derivms.chemistry.adduct_calculator import calculate_adducts
 from derivms.chemistry.exact_mass import calculate_mass
 from derivms.chemistry.structure_parser import parse_smiles
 from derivms.chemistry.structure_validator import inspect_structure
+from derivms.reactions.selective_sites import etheno_bridge
 from derivms.reactions.acetyl_scope import flavone_oxygens
 from derivms.reactions.group_inference import OutsideScope
 from derivms.reactions.reducing_sugar import open_reducing_end
@@ -17,6 +18,8 @@ from derivms.reactions.site_scope import Site, identify, nucleoside_base
 def _edit(mol, site: Site, profile):
     # Retain all existing indices, including the replaced oxygen. Newly added atoms
     # can never become candidate sites in this step.
+    if profile == "chloroacetaldehyde_v1":
+        return etheno_bridge(mol, site.index, site.partner)
     attach = site.oxygen < 0
     fragments = {
         "butanol_v1": "CCCC",
@@ -177,6 +180,9 @@ def enumerate_sites(original, rule, request, adducts, composition):
                 raise ValueError("组合产物超过请求上限，未返回部分结果。")
             info = inspect_structure(smiles)
             evidence = _evidence(mol, rule, sites, subset, smiles)
+            if rule.generalization == "chloroacetaldehyde_v1":
+                evidence["bridge_indices"] = [subset[0].partner, subset[0].index]
+                evidence["evidence_note"] = "腺嘌呤 N1 与 N6 形成一个乙烯桥，磷酸链未标记，未排除水解。"
             if rule.generalization == "butanol_v1":
                 if info.formal_charge != 1:
                     raise ValueError("季铵丁酯产物必须为单阳离子。")

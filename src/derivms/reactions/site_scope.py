@@ -13,6 +13,7 @@ class Site:
     index: int
     kind: str
     oxygen: int = -1
+    partner: int = -1
 
 
 def nucleoside_base(mol):
@@ -37,6 +38,9 @@ def nucleoside_base(mol):
 
 
 def identify(original, profile: str):
+    if profile == "chloroacetaldehyde_v1":
+        n6, n1 = selective_sites.adenine_pair(original)
+        return original, [Site(n6, "adenine_bridge", partner=n1)]
     if profile == "butanol_v1":
         return original, [Site(selective_sites.betaine_oxygen(original), "carboxylate")]
     unified = profile == "unified_v1"

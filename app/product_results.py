@@ -5,7 +5,7 @@ from derivms.chemistry.structure_validator import structure_svg
 from derivms.functional_groups.detector import detect_groups
 
 
-SITE_NAMES = {"carboxylate": "羧酸根氧", "alcohol": "醇羟基", "aromatic_amine": "芳香胺",
+SITE_NAMES = {"adenine_bridge": "腺嘌呤 N6", "carboxylate": "羧酸根氧", "alcohol": "醇羟基", "aromatic_amine": "芳香胺",
               "carboxyl": "羧基", "aldehyde": "醛基", "ketone": "酮基", "primary_amine": "伯胺",
               "secondary_amine": "仲胺", "phenol": "酚羟基", "phosphate_monoester": "磷酸单酯"}
 
@@ -63,6 +63,9 @@ def show_product(row: dict, labels: list[str]) -> None:
         if len(row.get("site_alternatives", [])) > 1:
             st.caption("同一结构的等效标记组合 · " + " 或 ".join(
                 " + ".join(map(str, sites)) for sites in row["site_alternatives"]))
+        if row.get("bridge_indices"):
+            n1, n6 = row["bridge_indices"]
+            st.caption(f"同一个乙烯桥连接 N1（原子 {n1}）和 N6（原子 {n6}）。")
         if row.get("hcl_equivalents"):
             st.caption(f"原盐含 {row['hcl_equivalents']} 当量 HCl，按游离胺计算。"
                        f"相对游离胺质量差 {row['free_base_mass_delta']:+.6f} Da，"

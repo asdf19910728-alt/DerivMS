@@ -1,0 +1,32 @@
+version: 1
+rules:
+- id: chloroacetaldehyde_v1
+  name: 氯乙醛（CAA）
+  version: 1
+  reagent_id: chloroacetaldehyde
+  generalization: chloroacetaldehyde_v1
+  target_groups:
+  - aromatic_amine
+  reaction_smarts: '[NH2:1]-[c:2]:[n:3].[CH:4](=[O:5])[CH2:6][Cl:7]>>[nH0:1]1:[c:2]:[n:3]:[cH:6]:[cH:4]:1.[OH2:5].[ClH:7]'
+  reagent_smiles:
+  - O=CCCl
+  byproduct_smiles:
+  - O
+  - Cl
+  doi:
+  - 10.1007/s11302-022-09842-w
+  source_urls:
+  - https://doi.org/10.1007/s11302-022-09842-w
+  conditions:
+    scope: 腺苷类 N1、N6 成桥，保留零至三个中性 5′ 磷酸
+  limitations:
+  - 完整链假设，不预测磷酸水解。荧光法证据不能证明质谱检出。脱氧糖与构型变化为外推。
+  substrates:
+  - name: 腺苷
+    smiles: Nc1ncnc2c1ncn2[C@@H]1O[C@H](CO)[C@@H](O)[C@H]1O
+    product_reference: C1=CN2C=NC3=C(C2=N1)N=CN3[C@H]4[C@@H]([C@@H]([C@H](O4)CO)O)O
+    product_formula: C12H13N5O4
+    reported_mrm: 理论结构，无核验通道
+  status: reviewed
+  executable: true
+  evidence_level: C
