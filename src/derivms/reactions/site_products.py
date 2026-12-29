@@ -19,6 +19,7 @@ def _edit(mol, site: Site, profile):
     # can never become candidate sites in this step.
     attach = site.oxygen < 0
     fragments = {
+        "butanol_v1": "CCCC",
         "acetyl_v1": "C(=O)C",
         "unified_v1": "Nc1cccc([N+](=O)[O-])c1",
         "acid_sites_v1": "Nc1cccc([N+](=O)[O-])c1",
@@ -33,6 +34,8 @@ def _edit(mol, site: Site, profile):
         raise ValueError("未登记位点编辑片段。")
     tail = parse_smiles(fragments[profile])
     edited = Chem.RWMol(Chem.CombineMols(mol, tail))
+    if profile == "butanol_v1":
+        edited.ReplaceAtom(site.index, Chem.Atom(8))
     if not attach:
         edited.ReplaceAtom(site.oxygen, Chem.Atom(7))
     edited.AddBond(site.index if attach else site.oxygen, mol.GetNumAtoms(), Chem.BondType.SINGLE)
@@ -174,6 +177,13 @@ def enumerate_sites(original, rule, request, adducts, composition):
                 raise ValueError("组合产物超过请求上限，未返回部分结果。")
             info = inspect_structure(smiles)
             evidence = _evidence(mol, rule, sites, subset, smiles)
+            if rule.generalization == "butanol_v1":
+                if info.formal_charge != 1:
+                    raise ValueError("季铵丁酯产物必须为单阳离子。")
+                ions = [dict(adduct="[M]+", charge=1, mz=info.exact_mass, status="固有阳离子，已含电子质量校正")]
+                evidence["evidence_note"] = "丁酯保留季铵正电荷，仅报固有 [M]+，不再加减质子。"
+            else:
+                ions = calculate_adducts(smiles, snapshot=adducts)
             if any(a.GetFormalCharge() for a in original.GetAtoms()) and rule.generalization in {
                     "unified_v1", "fmoc_v1", "dansyl_no_v1", "acetyl_v1"}:
                 evidence["evidence_note"] += "分子内离子对按形式质子转移计算，不代表实际溶液电荷。"
@@ -181,7 +191,7 @@ def enumerate_sites(original, rule, request, adducts, composition):
                 evidence["evidence_note"] = "还原端开链假设，未验证环链平衡。 " + evidence.get("evidence_note", "")
             result[smiles] = dict(
                 smiles=smiles, formula=info.formula, exact_mass=info.exact_mass,
-                mass_delta=info.exact_mass - initial_mass, adducts=calculate_adducts(smiles, snapshot=adducts),
+                mass_delta=info.exact_mass - initial_mass, adducts=ions,
                 rule_id=rule.id, rule_version=rule.version, evidence_level="C",
                 site_indices=indices, site_alternatives=[indices.copy()], inferred_group="+".join(s.kind for s in subset),
                 byproducts=[Chem.MolToSmiles(m) for m in waste], balance="核心净反应元素、电荷及精确质量守恒通过",

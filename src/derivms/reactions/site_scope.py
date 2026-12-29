@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 from rdkit import Chem
 
+from derivms.reactions import selective_sites
 from derivms.reactions.acetyl_scope import flavone_oxygens, linked_sugars
 from derivms.reactions.group_inference import OutsideScope, prepare_amino_acid
 
@@ -36,6 +37,8 @@ def nucleoside_base(mol):
 
 
 def identify(original, profile: str):
+    if profile == "butanol_v1":
+        return original, [Site(selective_sites.betaine_oxygen(original), "carboxylate")]
     unified = profile == "unified_v1"
     dnph = profile in {"dnph_v1", "methoxy_v1"}
     dansyl = profile == "dansyl_v1"

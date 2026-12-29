@@ -5,7 +5,7 @@ from derivms.chemistry.structure_validator import structure_svg
 from derivms.functional_groups.detector import detect_groups
 
 
-SITE_NAMES = {"alcohol": "醇羟基", "aromatic_amine": "芳香胺",
+SITE_NAMES = {"carboxylate": "羧酸根氧", "alcohol": "醇羟基", "aromatic_amine": "芳香胺",
               "carboxyl": "羧基", "aldehyde": "醛基", "ketone": "酮基", "primary_amine": "伯胺",
               "secondary_amine": "仲胺", "phenol": "酚羟基", "phosphate_monoester": "磷酸单酯"}
 
@@ -22,7 +22,7 @@ def show_predictions(rows: list[dict]) -> list[str]:
     options = list(dict.fromkeys(ion["adduct"] for row in rows for ion in row.get("adducts", [])))
     labels = []
     if options:
-        default = [label for label in ("[M+H]+", "[M-H]-") if label in options]
+        default = [label for label in ("[M+H]+", "[M-H]-", "[M]+") if label in options]
         labels = st.multiselect("显示及导出的理论离子 m/z", options, default=default or options[:1],
                                 key="product_ions", help="Excel 增加所选离子的独立列，原始预测保留完整离子记录。")
     table = []

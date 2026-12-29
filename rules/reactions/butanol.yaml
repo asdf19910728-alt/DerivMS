@@ -1,0 +1,33 @@
+version: 1
+rules:
+- id: butanol_v1
+  name: 正丁醇（盐酸体系）
+  version: 1
+  reagent_id: butanol
+  generalization: butanol_v1
+  target_groups:
+  - carboxyl
+  reaction_smarts: '[O-:1].[OH:2][CH2:3].[ClH:4]>>[O+0:1][CH2:3].[OH2:2].[Cl-:4]'
+  reagent_smiles:
+  - CCCCO
+  - Cl
+  byproduct_smiles:
+  - O
+  - '[Cl-]'
+  doi:
+  - 10.1002/elps.201100005
+  source_urls:
+  - https://doi.org/10.1002/elps.201100005
+  conditions:
+    scope: 季铵羧酸内盐生成正丁酯，仅计算固有阳离子 [M]+
+  limitations:
+  - 不适用于游离氯化物、氧化胺和酰基肉碱。酸性条件下的水解与副反应未建模。
+  substrates:
+  - name: 甜菜碱
+    smiles: C[N+](C)(C)CC(=O)[O-]
+    product_reference: CCCCOC(=O)C[N+](C)(C)C
+    product_formula: C9H20NO2+
+    reported_mrm: 理论结构，无核验通道
+  status: reviewed
+  executable: true
+  evidence_level: C
