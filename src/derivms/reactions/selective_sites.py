@@ -54,3 +54,26 @@ def etheno_bridge(mol, n6, n1):
     Chem.SanitizeMol(edited)
     Chem.AssignStereochemistry(edited, cleanIt=True, force=True)
     return edited.GetMol()
+
+
+def terminal_amides(mol):
+    """Only one amide carbonyl. Symmetric urea has two equivalent N choices."""
+    if any(a.GetFormalCharge() or a.GetAtomicNum() not in (6, 7, 8, 9, 17, 35, 53)
+           for a in mol.GetAtoms()):
+        raise OutsideScope("伯酰胺或脲仅支持中性有机骨架。")
+    hits = mol.GetSubstructMatches(Chem.MolFromSmarts("[NH2;D1]-[CX3](=[OX1])"))
+    if not hits or len({hit[1] for hit in hits}) != 1:
+        raise OutsideScope("需要一个带游离 NH2 的羧酰胺或脲羰基。")
+    center = mol.GetAtomWithIdx(hits[0][1])
+    nitrogens = {a.GetIdx() for a in center.GetNeighbors() if a.GetAtomicNum() == 7}
+    if len(nitrogens) == 1 and not any(a.GetAtomicNum() == 6 for a in center.GetNeighbors()):
+        raise OutsideScope("暂不处理氨基甲酸酯、甲酰胺或酰肼。")
+    for atom in mol.GetAtoms():
+        if atom.GetAtomicNum() == 8 and atom.GetIdx() != hits[0][2]:
+            raise OutsideScope("不处理共存含氧基团。")
+        if atom.GetAtomicNum() == 7 and atom.GetIdx() not in nitrogens:
+            if not atom.GetIsAromatic() or atom.GetTotalNumHs():
+                raise OutsideScope("不处理共存游离胺或其他活性氮。")
+        if atom.GetAtomicNum() != 6 and any(n.GetAtomicNum() != 6 for n in atom.GetNeighbors()):
+            raise OutsideScope("不处理相邻杂原子。")
+    return [hit[0] for hit in hits], "urea_n" if len(nitrogens) == 2 else "amide_n"

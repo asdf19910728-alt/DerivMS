@@ -1,0 +1,72 @@
+--- a/src/derivms/reactions/reaction_registry.py
++++ b/src/derivms/reactions/reaction_registry.py
+@@ -11,5 +11,6 @@
+
+
+-SITE_RULES = {"chloroacetaldehyde_v1": "chloroacetaldehyde_v1",
++SITE_RULES = {"xanthydrol_v1": "xanthydrol_v1",
++              "chloroacetaldehyde_v1": "chloroacetaldehyde_v1",
+               "butanol_v1": "butanol_v1",
+               "acetyl_v1": "acetyl_v1",
+@@ -52,10 +53,11 @@
+     source_urls: list[str] = Field(default_factory=list)
+     limitations: list[str] = Field(default_factory=list)
+-    generalization: Literal["chloroacetaldehyde_v1", "butanol_v1", "acetyl_v1", "methoxy_v1", "fmoc_v1", "dansyl_no_v1", "monoacid_v1", "monoacid_v2", "monocarbonyl_v1", "acid_sites_v1", "benzoyl_v1", "unified_v1", "dnph_v1", "dansyl_v1"] | None = None
++    generalization: Literal["xanthydrol_v1", "chloroacetaldehyde_v1", "butanol_v1", "acetyl_v1", "methoxy_v1", "fmoc_v1", "dansyl_no_v1", "monoacid_v1", "monoacid_v2", "monocarbonyl_v1", "acid_sites_v1", "benzoyl_v1", "unified_v1", "dnph_v1", "dansyl_v1"] | None = None
+     oxo: OxoTemplate | None = None
+     phosphate: OxoTemplate | None = None
+
+     def check_scope(self) -> None:
+-        sources = {"chloroacetaldehyde_v1": "10.1007/s11302-022-09842-w",
++        sources = {"xanthydrol_v1": "10.1016/j.chroma.2007.05.085",
++                   "chloroacetaldehyde_v1": "10.1007/s11302-022-09842-w",
+                    "butanol_v1": "10.1002/elps.201100005",
+                    "acetyl_v1": "10.1016/1056-8719(94)90076-0",
+@@ -88,4 +90,5 @@
+             return
+         allowed = {
++            "xanthydrol_v1": ("xanthydrol_v1", "xanthydrol", ["amide", "urea"]),
+             "chloroacetaldehyde_v1": ("chloroacetaldehyde_v1", "chloroacetaldehyde", ["aromatic_amine"]),
+             "butanol_v1": ("butanol_v1", "butanol", ["carboxyl"]),
+--- a/tests/test_knowledge.py
++++ b/tests/test_knowledge.py
+@@ -49,9 +49,9 @@
+     assert not graph.warnings
+     extra = {"3nph_sites_v1", "benzoyl_sites_v1", "unified_3nph_v1", "dnph_v1", "dansyl_phenol_v1", "dansyl_no_v1",
+-             "fmoc_v1", "methoxy_v1", "acetyl_v1", "chloroacetaldehyde_v1", "butanol_v1"}
++             "fmoc_v1", "methoxy_v1", "acetyl_v1", "xanthydrol_v1", "chloroacetaldehyde_v1", "butanol_v1"}
+     assert len([p for p in graph.select("product") if p.payload["rule_id"] not in extra]) == 20
+     assert len([r for r in graph.select("rule") if r.payload["id"] not in extra]) == 3
+     assert {r.payload["id"] for r in graph.select("rule") if r.evidence == "C"} == extra
+-    assert len(graph.select("product")) == 31 and len(graph.select("rule")) == 14
++    assert len(graph.select("product")) == 32 and len(graph.select("rule")) == 15
+     rule = graph.entries["rule:3nph_edc_hydroxy_monoacid_v1"]
+     assert sum(p.payload["rule_id"] == rule.payload["id"] for p in graph.select("product")) == 2
+@@ -114,5 +114,5 @@
+     assert graph.rules_available and graph.select("rule")[0].payload["enabled"]
+     assert "doi:10.1016/j.chroma.2024.464872" in graph.entries
+-    assert len(graph.select("source")) == 26  # distinct rule citations and a legacy row
++    assert len(graph.select("source")) == 28  # distinct rule citations and a legacy row
+
+
+@@ -180,5 +180,5 @@
+     view = AppTest.from_file("app/pages/02_knowledge_base.py").run(timeout=30)
+     assert not view.exception
+-    assert view.metric[3].value == "14" and view.metric[4].value == "1"
++    assert view.metric[3].value == "15" and view.metric[4].value == "1"
+     view.text_input(key="kb_query").set_value("method:demo").run(timeout=30)
+     assert view.selectbox(key="kb_item").value == "method:demo"
+@@ -262,5 +262,5 @@
+     monkeypatch.setattr(app.common, "sessions", fail)
+     view = AppTest.from_file("app/pages/02_knowledge_base.py").run(timeout=30)
+-    assert not view.exception and view.metric[0].value == "未知" and view.metric[3].value == "14"
++    assert not view.exception and view.metric[0].value == "未知" and view.metric[3].value == "15"
+     assert not any(b.label == "保存关联草稿" for b in view.button)
+     ai = AppTest.from_file("app/pages/03_ai_assistant.py").run(timeout=30)
+--- a/rules/reagents.yaml
++++ b/rules/reagents.yaml
+@@ -17,2 +17,3 @@
+   - {id: butanol, name: 正丁醇（盐酸体系）, status: '季铵羧酸内盐生成正丁酯，仅计算固有阳离子 [M]+', prediction_enabled: true}
+   - {id: chloroacetaldehyde, name: 氯乙醛（CAA）, status: 腺苷类 N1、N6 成桥，保留零至三个中性 5′ 磷酸, prediction_enabled: true}
++  - {id: xanthydrol, name: 9-羟基氧杂蒽（Xanthydrol）, status: 伯酰胺或脲端基单次 N 标记，不枚举双取代, prediction_enabled: true}
+End of Xanthydrol patch.

@@ -41,6 +41,14 @@ def identify(original, profile: str):
     if profile == "chloroacetaldehyde_v1":
         n6, n1 = selective_sites.adenine_pair(original)
         return original, [Site(n6, "adenine_bridge", partner=n1)]
+    if profile == "xanthydrol_v1":
+        indices, kind = selective_sites.terminal_amides(original)
+        prepared = Chem.Mol(original)
+        for idx in indices:
+            prepared.GetAtomWithIdx(idx).SetNumExplicitHs(0)
+            prepared.GetAtomWithIdx(idx).SetNoImplicit(False)
+        Chem.SanitizeMol(prepared)
+        return prepared, [Site(i, kind) for i in sorted(indices)]
     if profile == "butanol_v1":
         return original, [Site(selective_sites.betaine_oxygen(original), "carboxylate")]
     unified = profile == "unified_v1"

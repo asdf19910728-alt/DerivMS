@@ -22,6 +22,7 @@ def _edit(mol, site: Site, profile):
         return etheno_bridge(mol, site.index, site.partner)
     attach = site.oxygen < 0
     fragments = {
+        "xanthydrol_v1": "C1c2ccccc2Oc2ccccc21",
         "butanol_v1": "CCCC",
         "acetyl_v1": "C(=O)C",
         "unified_v1": "Nc1cccc([N+](=O)[O-])c1",
@@ -150,7 +151,8 @@ def enumerate_sites(original, rule, request, adducts, composition):
     initial_mass = mass(original)
     # Only the bounded disaccharide path may exceed six sites.
     full_only = rule.generalization == "acetyl_v1" and len(sites) > 6
-    for count in range(len(sites) if full_only else 1, len(sites) + 1):
+    maximum = 1 if rule.generalization == "xanthydrol_v1" else len(sites)
+    for count in range(maximum if full_only else 1, maximum + 1):
         for subset in combinations(sites, count):
             opened = opening is not None and any(s.index == opening[1] for s in subset)
             inputs, waste, current = [original], [], opening[0] if opening and opened else mol
@@ -180,6 +182,11 @@ def enumerate_sites(original, rule, request, adducts, composition):
                 raise ValueError("组合产物超过请求上限，未返回部分结果。")
             info = inspect_structure(smiles)
             evidence = _evidence(mol, rule, sites, subset, smiles)
+            if rule.generalization == "xanthydrol_v1":
+                source = "10.1080/19440049.2011.645217" if subset[0].kind == "amide_n" else rule.doi[0]
+                if source not in rule.doi:
+                    raise ValueError("缺少伯酰胺衍生化来源。")
+                evidence.update(evidence_doi=source, evidence_note="按脲或丙烯酰胺类别外推，只计算单取代候选。")
             if rule.generalization == "chloroacetaldehyde_v1":
                 evidence["bridge_indices"] = [subset[0].partner, subset[0].index]
                 evidence["evidence_note"] = "腺嘌呤 N1 与 N6 形成一个乙烯桥，磷酸链未标记，未排除水解。"

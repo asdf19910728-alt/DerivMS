@@ -1,0 +1,28 @@
+version: 1
+rules:
+- id: xanthydrol_v1
+  name: 9-羟基氧杂蒽（Xanthydrol）
+  version: 1
+  reagent_id: xanthydrol
+  generalization: xanthydrol_v1
+  target_groups: [amide, urea]
+  reaction_smarts: '[NH2:1].[OH:2][CH:3]>>[NH:1][CH:3].[OH2:2]'
+  reagent_smiles: ['OC1c2ccccc2Oc2ccccc21']
+  byproduct_smiles: [O]
+  doi: ['10.1016/j.chroma.2007.05.085', '10.1080/19440049.2011.645217']
+  source_urls:
+  - https://pubmed.ncbi.nlm.nih.gov/17570379/
+  - https://pubmed.ncbi.nlm.nih.gov/22257340/
+  conditions:
+    scope: 伯酰胺或脲端基单取代假设
+  limitations:
+  - 不预测双取代、沉淀、相对丰度及其他竞争反应。荧光法和 GC-MS 依据不能证明 LC-MS 检出。
+  substrates:
+  - name: 脲
+    smiles: NC(N)=O
+    product_reference: NC(=O)NC1c2ccccc2Oc2ccccc21
+    product_formula: C14H12N2O2
+    reported_mrm: 理论结构，无核验通道
+  status: reviewed
+  executable: true
+  evidence_level: C
