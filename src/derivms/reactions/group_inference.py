@@ -51,7 +51,7 @@ def _expected(mol, oxygen: int, tail: str) -> str:
     return Chem.MolToSmiles(edited, isomericSmiles=True)
 
 
-def prepare_amino_acid(mol):
+def prepare_amino_acid(mol, *, tertiary=False, guanidinium=False):
     """Transfer one proton only for an intramolecular ammonium/carboxylate pair."""
     charged = [a for a in mol.GetAtoms() if a.GetFormalCharge()]
     if not charged:
@@ -64,10 +64,15 @@ def prepare_amino_acid(mol):
                 oxygen.SetNoImplicit(False)
                 Chem.SanitizeMol(mol)
         return mol
+    donors = ["[N+;X4;H2,H3]"]
+    if tertiary:
+        donors.append("[N+;X4;H1]([C;X4])([C;X4])[C;X4]")
+    if guanidinium:
+        donors.append("[NH2+;D1]=[CX3]([NX3])[NX3]")
     if (len(charged) != 2 or len(Chem.GetMolFrags(mol)) != 1
             or not mol.HasSubstructMatch(Chem.MolFromSmarts("[C;X3](=O)[O-;X1]"))
-            or not mol.HasSubstructMatch(Chem.MolFromSmarts("[N+;X4;H2,H3]"))):
-        raise OutsideScope("仅支持同一分子内一个伯铵或仲铵与一个羧酸根配对。")
+            or not any(mol.HasSubstructMatch(Chem.MolFromSmarts(s)) for s in donors)):
+        raise OutsideScope("仅支持同一分子内一个适用的含氮阳离子与一个羧酸根配对；不转换永久电荷。")
     neutral = Chem.Mol(mol)
     for atom in charged:
         target = neutral.GetAtomWithIdx(atom.GetIdx())

@@ -38,10 +38,13 @@ def identify(original, profile: str):
     unified = profile == "unified_v1"
     dnph = profile in {"dnph_v1", "methoxy_v1"}
     dansyl = profile == "dansyl_v1"
-    mol = prepare_amino_acid(original)
+    extended = profile in {"dansyl_no_v1", "fmoc_v1", "acetyl_v1"}
+    if unified and original.HasSubstructMatch(Chem.MolFromSmarts("[#15]-O-[#15]")):
+        raise OutsideScope("含磷酸酐 P-O-P，3NPH 反应位置和水解尚未核验，不能按磷酸单酯预测。")
+    mol = prepare_amino_acid(original, tertiary=extended or unified, guanidinium=extended)
     # Explicit bracket hydrogens must not follow a mapped nucleophile into a product.
     mol = Chem.Mol(mol)
-    amine_scope = profile in {"dansyl_no_v1", "fmoc_v1", "acetyl_v1"}
+    amine_scope = extended
     acids, oxo, amines, phenols = [], [], [], []
     accounted = set()
     guanidines = mol.GetSubstructMatches(Chem.MolFromSmarts("[CX3](=[NX2])([NX3])[NX3]"))
@@ -128,7 +131,7 @@ def identify(original, profile: str):
             sulfurs += 1
             continue
         if z == 7:
-            if amine_scope and saturated and atom.GetDegree() == 3 and atom.GetTotalValence() == 3:
+            if (amine_scope or (unified and acids)) and saturated and atom.GetDegree() == 3 and atom.GetTotalValence() == 3:
                 continue
             if (unified or amine_scope) and atom.GetIsAromatic():
                 continue

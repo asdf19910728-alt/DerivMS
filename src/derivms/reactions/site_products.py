@@ -150,6 +150,9 @@ def enumerate_sites(original, rule, request, adducts, composition):
                 raise ValueError("组合产物超过请求上限，未返回部分结果。")
             info = inspect_structure(smiles)
             evidence = _evidence(mol, rule, sites, subset, smiles)
+            if any(a.GetFormalCharge() for a in original.GetAtoms()) and rule.generalization in {
+                    "unified_v1", "fmoc_v1", "dansyl_no_v1", "acetyl_v1"}:
+                evidence["evidence_note"] += "分子内离子对按形式质子转移计算，不代表实际溶液电荷。"
             if opened:
                 evidence["evidence_note"] = "还原端开链假设，未验证环链平衡。 " + evidence.get("evidence_note", "")
             result[smiles] = dict(
