@@ -23,10 +23,11 @@ def identify(original, profile: str):
     amine_scope = profile in {"dansyl_no_v1", "fmoc_v1", "acetyl_v1"}
     acids, oxo, amines, phenols = [], [], [], []
     accounted = set()
-    if amine_scope:
+    guanidines = mol.GetSubstructMatches(Chem.MolFromSmarts("[CX3](=[NX2])([NX3])[NX3]"))
+    if amine_scope or (unified and len(guanidines) == 1):
         # These nitrogen atoms are not free amine sites. The separate
         # heteroatom/charge guard below still applies to the entire molecule.
-        for match in mol.GetSubstructMatches(Chem.MolFromSmarts("[CX3](=[NX2])([NX3])[NX3]")):
+        for match in guanidines:
             accounted.update(match[1:])
     phosphates = []
     if unified or profile == "methoxy_v1":
@@ -142,6 +143,8 @@ def identify(original, profile: str):
             kind = "aldehyde" if mol.GetAtomWithIdx(center).GetTotalNumHs() else "ketone"
             oxo.append(Site(center, kind, oxygen))
     if unified:
+        if guanidines and (not acids or amines or oxo or phosphates):
+            raise OutsideScope("含胍基时 3NPH 只支持无其他游离胺、醛酮及磷酸的羧酸。")
         if len(amines) > 2 or (amines and oxo):
             raise OutsideScope("暂不推断多于两个胺或同时含游离胺与醛酮的底物。")
         sites = acids + oxo + phosphates
