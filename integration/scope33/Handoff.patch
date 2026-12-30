@@ -1,0 +1,64 @@
+--- a/PROJECT_STATUS.md
++++ b/PROJECT_STATUS.md
+@@ -79,2 +79,6 @@
+
+ 本机端口 8511。11 种单步试剂回放 95 条，默认 85 条有候选，启用盐型后 91 条。未发布。 门禁 844 项通过。Claude 已复审，仍有待审和修改意见，整批未通过。 [核验记录](docs/reviews/SELECTIVE_2026-12-30.md)
++
++## 2026-12-30 · ADR-0033
++
++当前单步新增 IAM，甲氧胺支持限定还原双糖、N-乙酰己糖胺及部分含氮醛酮。全门禁 853 项通过，外审按范围记录，未发布。 [开发与复审记录](docs/reviews/THIOL_2026-12-30.md)
+--- a/TASKS.md
++++ b/TASKS.md
+@@ -75,2 +75,6 @@
+
+ 后续优先核查胺与酮共存、含氮杂环、酰亚胺与胺氧化物的有效位点和文献。持续扩展库外结构，不依据姓名或质量增量推断。 门禁 844 项通过。Claude 已复审，仍有待审和修改意见，整批未通过。 [核验记录](docs/reviews/SELECTIVE_2026-12-30.md)
++
++## 2026-12-30 · ADR-0033
++
++ADR-0033 开发及回放已执行。后续核验含氮竞争、糖醇衍生化及未决复审。保留未覆盖结构。 [开发与复审记录](docs/reviews/THIOL_2026-12-30.md)
+--- a/docs/HANDOFF.md
++++ b/docs/HANDOFF.md
+@@ -69,2 +69,6 @@
+
+ 开发端口 8511。reports/local/scope31/coverage-verified.xlsx 查看覆盖，examples.xlsx 与 structures.zip 为示例。data/reagent_library/2026-12-30/scope31 为资料索引。integration/scope31 增量本机已应用，历史未提交文件仍需保留。 门禁 844 项通过。Claude 已复审，仍有待审和修改意见，整批未通过。 [核验记录](reviews/SELECTIVE_2026-12-30.md)
++
++## 2026-12-30 · ADR-0033
++
++从本机工作树接续，保留原有暂存和未提交内容。先查 ADR-0033、0034 专项记录及补丁顺序。报告在 reports/local/scope33，禁止上传。 [开发与复审记录](reviews/THIOL_2026-12-30.md)
+--- a/docs/DATA_CONTRACTS.md
++++ b/docs/DATA_CONTRACTS.md
+@@ -181,2 +181,6 @@
+
+ 季铵酯产物的 adducts 仅含 [M]+，exact_mass 为电子校正后的离子质量。季铵醇氯盐原氯离子记在 spectator_ions，mass_delta 相对原始输入。氯乙醛桥的 bridge_indices 顺序为 N1、N6，site_indices 只列 N6 以计一次标记。 门禁 844 项通过。Claude 已复审，仍有待审和修改意见，整批未通过。 [核验记录](reviews/SELECTIVE_2026-12-30.md)
++
++## 2026-12-30 · ADR-0033
++
++新增 thiol、thioether。iodoacetamide_v1 的 site_indices 为原底物巯基硫下标，HI 仅计量。甲氧胺开链保持原重原子顺序，原环上还原端碳为位点。沿用旧字段，未迁移数据库。 [开发与复审记录](reviews/THIOL_2026-12-30.md)
+--- a/docs/DECISIONS.md
++++ b/docs/DECISIONS.md
+@@ -73,2 +73,6 @@
+
+ [ADR-0031](decisions/0031-selective-labels.md) 和 [ADR-0032](decisions/0032-choline.md) 限定单步标记及阳离子质量。不自动调整输入盐型。 门禁 844 项通过。Claude 已复审，仍有待审和修改意见，整批未通过。 [核验记录](reviews/SELECTIVE_2026-12-30.md)
++
++## 2026-12-30 · ADR-0033
++
++[ADR-0033 巯基与甲氧肟](decisions/0033-thiols-and-oximes.md) 及 [ADR-0034 N-乙酰己糖胺](decisions/0034-n-acetylhexosamines.md) 限定单步，保留原有规则路径。 [开发与复审记录](reviews/THIOL_2026-12-30.md)
+--- a/docs/TECH_DEBT.md
++++ b/docs/TECH_DEBT.md
+@@ -123,2 +123,6 @@
+
+ 未新增架构例外。保留硬链接归档和物理行上限，改进错误提示。现有原始库 24 条标记、2 条官能团差异单独复核。 门禁 844 项通过。Claude 已复审，仍有待审和修改意见，整批未通过。 [核验记录](reviews/SELECTIVE_2026-12-30.md)
++
++## 2026-12-30 · ADR-0033
++
++无新增架构例外。目录版本、目标基团顺序、旧快照字段与审阅遗留按专项记录跟踪，未改变现有合同。 [开发与复审记录](reviews/THIOL_2026-12-30.md)
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -173,2 +173,6 @@
+
+ 新增正丁醇、氯乙醛和 Xanthydrol 单步路径，乙酸酐支持限定季铵醇。支持固有 [M]+、成桥氮编号及原件归档提示。 门禁 844 项通过。Claude 已复审，仍有待审和修改意见，整批未通过。 [核验记录](docs/reviews/SELECTIVE_2026-12-30.md)
++
++## 2026-12-30 · ADR-0033
++
++单步新增碘乙酰胺及巯基、硫醚识别。扩展甲氧胺的双糖和含氮羰基范围。保持输入、确认、选择、预览和导出顺序。 [开发与复审记录](docs/reviews/THIOL_2026-12-30.md)
+End of Handoff patch.
