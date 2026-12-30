@@ -63,6 +63,8 @@ def identify(original, profile: str):
         return prepared, [Site(i, kind) for i in sorted(indices)]
     if profile == "butanol_v1":
         return original, [Site(selective_sites.betaine_oxygen(original), "carboxylate")]
+    iam = profile == "iodoacetamide_v1"
+    thiols = []
     unified = profile == "unified_v1"
     dnph = profile in {"dnph_v1", "methoxy_v1"}
     dansyl = profile == "dansyl_v1"
@@ -132,7 +134,7 @@ def identify(original, profile: str):
             continue
         elif amine_scope and sum(n.GetAtomicNum() == 7 for n in c.GetNeighbors()) == 2:
             accounted.update(n.GetIdx() for n in c.GetNeighbors() if n.GetAtomicNum() == 7)
-        elif (unified or amine_scope) and carbons == 1 and any(n.GetAtomicNum() == 7 for n in c.GetNeighbors()):
+        elif (unified or amine_scope or iam) and carbons == 1 and any(n.GetAtomicNum() == 7 for n in c.GetNeighbors()):
             # A carboxamide is neither an oxo target nor a free amine.
             ns = [n for n in c.GetNeighbors() if n.GetAtomicNum() == 7]
             if any(n.GetIsAromatic() or n.GetTotalValence() != 3 for n in ns):
@@ -153,6 +155,11 @@ def identify(original, profile: str):
             continue
         saturated = all(n.GetHybridization() == Chem.HybridizationType.SP3 for n in atom.GetNeighbors())
         if z == 16:
+            if iam and saturated and atom.GetDegree() == 1 and atom.GetTotalNumHs() == 1:
+                thiols.append(Site(i, "thiol"))
+                atom.SetNumExplicitHs(0)
+                atom.SetNoImplicit(False)
+                continue
             if unified and saturated and atom.GetDegree() == 1 and atom.GetTotalNumHs() == 1:
                 sulfurs += 1
                 continue
@@ -210,6 +217,10 @@ def identify(original, profile: str):
         sites = acids + oxo + phosphates
         if not sites:
             raise OutsideScope("3NPH 需要游离羧基、醛酮或中性磷酸单酯。")
+    elif iam:
+        if not thiols or oxo:
+            raise OutsideScope("IAM 需要饱和碳上的游离巯基，硫醚不作靶点，暂不处理共存醛酮。")
+        sites = thiols
     elif dnph:
         if not oxo or amines:
             raise OutsideScope("该试剂需要醛酮，暂不处理共存游离胺。")

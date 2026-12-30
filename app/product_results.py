@@ -5,7 +5,7 @@ from derivms.chemistry.structure_validator import structure_svg
 from derivms.functional_groups.detector import detect_groups
 
 
-SITE_NAMES = {"urea_n": "脲端氮", "amide_n": "伯酰胺氮",
+SITE_NAMES = {"thiol": "游离巯基硫", "urea_n": "脲端氮", "amide_n": "伯酰胺氮",
               "adenine_bridge": "腺嘌呤 N6", "carboxylate": "羧酸根氧", "alcohol": "醇羟基", "aromatic_amine": "芳香胺",
               "carboxyl": "羧基", "aldehyde": "醛基", "ketone": "酮基", "primary_amine": "伯胺",
               "secondary_amine": "仲胺", "phenol": "酚羟基", "phosphate_monoester": "磷酸单酯"}

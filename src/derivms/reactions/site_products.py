@@ -22,6 +22,7 @@ def _edit(mol, site: Site, profile):
         return etheno_bridge(mol, site.index, site.partner)
     attach = site.oxygen < 0
     fragments = {
+        "iodoacetamide_v1": "CC(N)=O",
         "xanthydrol_v1": "C1c2ccccc2Oc2ccccc21",
         "butanol_v1": "CCCC",
         "acetyl_v1": "C(=O)C",
@@ -117,6 +118,8 @@ def _category_evidence(mol, rule, sites, subset):
                 and all(a.GetAtomicNum() in {6, 8} and not a.GetIsAromatic() for a in mol.GetAtoms())):
             info.update(priority="文献条件优先候选" if len(subset) == len(sites) else "部分标记候选",
                         evidence_note="该研究条件下二、三羧酸以完全标记为主。仅作类别提示，不代表本底物实测比例。")
+    if rule.generalization == "iodoacetamide_v1":
+        info["evidence_note"] = "IAM 仅标记游离巯基，未排除硫醚或胺等竞争。多位点为外推，不含后续 IPCF。"
     return info
 
 
@@ -204,7 +207,7 @@ def enumerate_sites(original, rule, request, adducts, composition):
             else:
                 ions = calculate_adducts(smiles, snapshot=adducts)
             if not fixed_alcohol and any(a.GetFormalCharge() for a in original.GetAtoms()) and rule.generalization in {
-                    "unified_v1", "fmoc_v1", "dansyl_no_v1", "acetyl_v1"}:
+                    "iodoacetamide_v1", "unified_v1", "fmoc_v1", "dansyl_no_v1", "acetyl_v1"}:
                 evidence["evidence_note"] += "分子内离子对按形式质子转移计算，不代表实际溶液电荷。"
             if opened:
                 evidence["evidence_note"] = "还原端开链假设，未验证环链平衡。 " + evidence.get("evidence_note", "")

@@ -1,0 +1,27 @@
+version: 1
+rules:
+- id: iodoacetamide_v1
+  name: 碘乙酰胺（IAM）
+  version: 1
+  reagent_id: iodoacetamide
+  generalization: iodoacetamide_v1
+  target_groups: [thiol]
+  reaction_smarts: '[SH1;+0:1].[I:2][CH2:3]>>[S;H0:1][CH2:3].[IH:2]'
+  reagent_smiles: ['ICC(N)=O']
+  byproduct_smiles: ['I']
+  doi: ['10.1016/j.jchromb.2009.06.041']
+  source_urls:
+  - https://pmc.ncbi.nlm.nih.gov/articles/PMC3077474/
+  conditions:
+    scope: 还原态脂肪巯基的 S-烷基化
+  limitations:
+  - 仅计算 IAM 步骤，不含 IPCF。HI 仅用于配平，未排除竞争反应或氧化。
+  substrates:
+  - name: L-半胱氨酸
+    smiles: N[C@@H](CS)C(=O)O
+    product_reference: N[C@@H](CSCC(N)=O)C(=O)O
+    product_formula: C5H10N2O3S
+    reported_mrm: 理论结构，无核验通道
+  status: reviewed
+  executable: true
+  evidence_level: C

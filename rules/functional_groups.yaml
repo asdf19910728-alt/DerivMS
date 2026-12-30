@@ -20,3 +20,5 @@ groups:
   - {id: phosphoanhydride, name: 磷酸酐键, smarts: '[P]-[OX2]-[P]', anchor: 1}
   - {id: quaternary_ammonium, name: 季铵基, smarts: '[N+X4]([#6])([#6])([#6])[#6]', anchor: 0}
   - {id: amine_oxide, name: 胺氧化物, smarts: '[NX4+]([#6])([#6])([#6])-[O-]', anchor: 0}
+  - {id: thiol, name: 脂肪巯基, smarts: '[S;X2;H1;+0]-[CX4]', anchor: 0}
+  - {id: thioether, name: 脂肪硫醚, smarts: '[S;X2;H0;+0]([CX4])[CX4]', anchor: 0}
