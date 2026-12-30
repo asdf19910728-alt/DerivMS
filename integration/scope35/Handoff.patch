@@ -1,0 +1,64 @@
+--- a/PROJECT_STATUS.md
++++ b/PROJECT_STATUS.md
+@@ -83,2 +83,6 @@
+
+ 当前单步新增 IAM，甲氧胺支持限定还原双糖、N-乙酰己糖胺及部分含氮醛酮。全门禁 853 项通过，外审按范围记录，未发布。 [开发与复审记录](docs/reviews/THIOL_2026-12-30.md)
++
++## 2026-12-30 · ADR-0035
++
++FMOC-Cl、苯甲酰氯与甲氧胺单步范围扩展。874 项门禁通过。外审结论仅限对应包，未发布。 [开发与复审记录](docs/reviews/COMPETING_2026-12-30.md)
+--- a/TASKS.md
++++ b/TASKS.md
+@@ -79,2 +79,6 @@
+
+ ADR-0033 开发及回放已执行。后续核验含氮竞争、糖醇衍生化及未决复审。保留未覆盖结构。 [开发与复审记录](docs/reviews/THIOL_2026-12-30.md)
++
++## 2026-12-30 · ADR-0035
++
++本批已完成单步候选、回放、文献卡片和分包送审。后续优先核对糖醇取代数、竞争标记和待核实来源。 [开发与复审记录](docs/reviews/COMPETING_2026-12-30.md)
+--- a/docs/HANDOFF.md
++++ b/docs/HANDOFF.md
+@@ -73,2 +73,6 @@
+
+ 从本机工作树接续，保留原有暂存和未提交内容。先查 ADR-0033、0034 专项记录及补丁顺序。报告在 reports/local/scope33，禁止上传。 [开发与复审记录](reviews/THIOL_2026-12-30.md)
++
++## 2026-12-30 · ADR-0035
++
++从本机工作树接续。先查 ADR-0035 专项复审，保留既有暂存、历史与个人库。报告在 reports/local/scope35。补丁请勿重复应用。 [开发与复审记录](reviews/COMPETING_2026-12-30.md)
+--- a/docs/DATA_CONTRACTS.md
++++ b/docs/DATA_CONTRACTS.md
+@@ -185,2 +185,6 @@
+
+ 新增 thiol、thioether。iodoacetamide_v1 的 site_indices 为原底物巯基硫下标，HI 仅计量。甲氧胺开链保持原重原子顺序，原环上还原端碳为位点。沿用旧字段，未迁移数据库。 [开发与复审记录](reviews/THIOL_2026-12-30.md)
++
++## 2026-12-30 · ADR-0035
++
++沿用原产物字段。苯甲酰氯新增 alcohol 靶点，仅限定糖醇返回一个全标记候选，site_indices 保留全部位点。FMOC-Cl 单胺单酮仅取胺。甲氧胺的含氮糖扩展仅接受中性 6-磷酸单酯。无迁移。 [开发与复审记录](reviews/COMPETING_2026-12-30.md)
+--- a/docs/DECISIONS.md
++++ b/docs/DECISIONS.md
+@@ -77,2 +77,6 @@
+
+ [ADR-0033 巯基与甲氧肟](decisions/0033-thiols-and-oximes.md) 及 [ADR-0034 N-乙酰己糖胺](decisions/0034-n-acetylhexosamines.md) 限定单步，保留原有规则路径。 [开发与复审记录](reviews/THIOL_2026-12-30.md)
++
++## 2026-12-30 · ADR-0035
++
++[ADR-0035 共存官能团与糖类单步预测](decisions/0035-competing-sites.md)。 [开发与复审记录](reviews/COMPETING_2026-12-30.md)
+--- a/docs/TECH_DEBT.md
++++ b/docs/TECH_DEBT.md
+@@ -127,2 +127,6 @@
+
+ 无新增架构例外。目录版本、目标基团顺序、旧快照字段与审阅遗留按专项记录跟踪，未改变现有合同。 [开发与复审记录](reviews/THIOL_2026-12-30.md)
++
++## 2026-12-30 · ADR-0035
++
++无新增架构例外。糖醇全标记、含氮底物选择性和磷酸糖外推仍需实验证据。保留外审未决事项。 [开发与复审记录](reviews/COMPETING_2026-12-30.md)
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -177,2 +177,6 @@
+
+ 单步新增碘乙酰胺及巯基、硫醚识别。扩展甲氧胺的双糖和含氮羰基范围。保持输入、确认、选择、预览和导出顺序。 [开发与复审记录](docs/reviews/THIOL_2026-12-30.md)
++
++## 2026-12-30 · ADR-0035
++
++扩展胺酮、含芳杂环氮和酰胺的底物、糖醇与磷酸糖。补充胺氧化物拒绝理由、醇旁观提示与文献绑定检查。 [开发与复审记录](docs/reviews/COMPETING_2026-12-30.md)
+End of Handoff patch.
