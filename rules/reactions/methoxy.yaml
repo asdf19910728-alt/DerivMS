@@ -15,7 +15,7 @@ rules:
   byproduct_smiles:
   - O
   conditions:
-    scope: 醛酮及单环还原糖开链候选，生成 O-甲基肟
+    scope: 醛酮及单糖和限定双糖的唯一还原端开链候选，生成 O-甲基肟
   limitations:
   - 按游离甲氧胺计算，糖以外为外推。不含后续乙酰化，不预测 E/Z 或平衡。
   substrates:

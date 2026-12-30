@@ -1,25 +1,23 @@
-"""Single-ring reducing-end hypothesis. Never reorder the input atoms."""
+"""Reducing-end hypothesis, preserving heavy-atom indices."""
 from rdkit import Chem
 
+from derivms.reactions.acetyl_scope import linked_sugars
 
-def open_reducing_end(mol):
+
+def open_reducing_end(mol, *, allow_linked=False):
     rings = mol.GetRingInfo().AtomRings()
-    if len(rings) != 1 or len(rings[0]) not in (5, 6):
+    if len(rings) == 2 and allow_linked:
+        alcohols = mol.GetSubstructMatches(Chem.MolFromSmarts("[OH]-[CX4]"))
+        if not 7 <= len(alcohols) <= 8 or not linked_sugars(mol, len(alcohols)):
+            return None
+        if len({c for _, c in alcohols}) != len(alcohols):
+            return None
+    elif len(rings) != 1 or len(rings[0]) not in (5, 6):
         return None
-    ring = [mol.GetAtomWithIdx(i) for i in rings[0]]
-    if (sorted(a.GetAtomicNum() for a in ring) != [6] * (len(ring) - 1) + [8]
-            or any(a.GetHybridization() != Chem.HybridizationType.SP3 for a in ring)
-            or any(a.GetAtomicNum() not in {6, 8, 15} for a in mol.GetAtoms())):
-        return None
-    ether = next(a for a in ring if a.GetAtomicNum() == 8)
-    hydroxyls = [(a, o) for a in ring for o in a.GetNeighbors()
-                 if o.GetAtomicNum() == 8 and o.GetTotalNumHs() == 1]
-    if len({a.GetIdx() for a, _ in hydroxyls}) < 2:
-        return None
-    ends = [(a, o) for a, o in hydroxyls if mol.GetBondBetweenAtoms(a.GetIdx(), ether.GetIdx())]
+    ends = [end for ring in rings for end in _free_ends(mol, ring)]
     if len(ends) != 1:
         return None
-    c, oh = ends[0]
+    c, oh, ether = ends[0]
     if sum(n.GetAtomicNum() == 8 for n in c.GetNeighbors()) != 2:
         return None
     idx = c.GetIdx()
@@ -34,3 +32,18 @@ def open_reducing_end(mol):
     Chem.SanitizeMol(opened)
     Chem.AssignStereochemistry(opened, cleanIt=True, force=True)
     return opened.GetMol(), idx, oh.GetIdx()
+
+
+
+def _free_ends(mol, indices):
+    ring = [mol.GetAtomWithIdx(i) for i in indices]
+    if (sorted(a.GetAtomicNum() for a in ring) != [6] * (len(ring) - 1) + [8]
+            or any(a.GetHybridization() != Chem.HybridizationType.SP3 for a in ring)
+            or any(a.GetAtomicNum() not in {6, 8, 15} for a in mol.GetAtoms())):
+        return []
+    ether = next(a for a in ring if a.GetAtomicNum() == 8)
+    hydroxyls = [(a, o) for a in ring for o in a.GetNeighbors()
+                 if o.GetAtomicNum() == 8 and o.GetTotalNumHs() == 1]
+    if len({a.GetIdx() for a, _ in hydroxyls}) < 2:
+        return []
+    return [(a, o, ether) for a, o in hydroxyls if mol.GetBondBetweenAtoms(a.GetIdx(), ether.GetIdx())]

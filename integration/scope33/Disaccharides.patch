@@ -1,0 +1,10 @@
+--- a/rules/reagents.yaml
++++ b/rules/reagents.yaml
+@@ -14,5 +14,5 @@
+   - {id: benzoyl_chloride, name: 苯甲酰氯, status: 脂肪伯仲胺、苯环芳香伯胺和酚羟基的 N/O 苯甲酰化，最多三个位点。脂肪醇不参与枚举, prediction_enabled: true}
+   - {id: fmoc, name: FMOC-Cl, status: 脂肪伯仲胺生成氨基甲酸酯，氨基酸以外为外推, prediction_enabled: true}
+-  - {id: methoxy, name: 甲氧胺（MeOX）, status: 醛酮及单环还原糖开链候选，生成 O-甲基肟, prediction_enabled: true}
++  - {id: methoxy, name: 甲氧胺（MeOX）, status: 醛酮及单糖和限定双糖的唯一还原端开链候选，生成 O-甲基肟, prediction_enabled: true}
+   - {id: butanol, name: 正丁醇（盐酸体系）, status: '季铵羧酸内盐生成正丁酯，仅计算固有阳离子 [M]+', prediction_enabled: true}
+   - {id: chloroacetaldehyde, name: 氯乙醛（CAA）, status: 腺苷类 N1、N6 成桥，保留零至三个中性 5′ 磷酸, prediction_enabled: true}
+End of Disaccharides patch.

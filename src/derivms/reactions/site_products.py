@@ -149,7 +149,9 @@ def enumerate_sites(original, rule, request, adducts, composition):
     def mass(m):
         return calculate_mass(Chem.MolToSmiles(m))["monoisotopic_mass"]
 
-    opening = open_reducing_end(mol) if rule.generalization in {"unified_v1", "methoxy_v1"} else None
+    opening = None
+    if rule.generalization in {"unified_v1", "methoxy_v1"}:
+        opening = open_reducing_end(mol, allow_linked=rule.generalization == "methoxy_v1")
     result = {}
     initial_mass = mass(original)
     # Only the bounded disaccharide path may exceed six sites.
