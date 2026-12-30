@@ -118,6 +118,17 @@ def _category_evidence(mol, rule, sites, subset):
                 and all(a.GetAtomicNum() in {6, 8} and not a.GetIsAromatic() for a in mol.GetAtoms())):
             info.update(priority="文献条件优先候选" if len(subset) == len(sites) else "部分标记候选",
                         evidence_note="该研究条件下二、三羧酸以完全标记为主。仅作类别提示，不代表本底物实测比例。")
+    if rule.generalization == "fmoc_v1" and mol.HasSubstructMatch(Chem.MolFromSmarts("[#6][CX3](=O)[#6]")):
+        info["evidence_note"] = "胺酮按胺类别外推，仅标记游离胺，未排除缩合或其他竞争反应。"
+    if rule.generalization == "benzoyl_v1":
+        if mol.HasSubstructMatch(Chem.MolFromSmarts("[n]")) and any(
+                s.kind in {"primary_amine", "secondary_amine"} for s in subset):
+            source = "10.1016/j.talanta.2009.02.001"
+            if source not in rule.doi:
+                raise ValueError("缺少含杂环氮生物胺苯甲酰化来源。")
+            info.update(evidence_doi=source, evidence_note="按组胺及色胺类别外推，环氮不作靶点，未排除竞争标记。")
+        if mol.HasSubstructMatch(Chem.MolFromSmarts("C(=O)N")):
+            info["evidence_note"] += "酰胺氮不作游离胺标记。"
     if rule.generalization == "methoxy_v1" and any(a.GetAtomicNum() == 7 for a in mol.GetAtoms()):
         info["evidence_note"] = "仅推断醛酮肟化，酰胺与吡啶型环氮不作靶点，未核验选择性。"
         if n_acetylhexosamine(mol):

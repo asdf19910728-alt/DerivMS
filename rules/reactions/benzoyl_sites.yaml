@@ -17,7 +17,9 @@ rules:
   doi:
   - 10.1016/j.chroma.2024.464872
   - 10.1246/nikkashi.1979.631
+  - 10.1016/j.talanta.2009.02.001
   limitations:
+  - 普通酰胺与芳杂环内氮不作游离胺，未排除环氮竞争。
   - 苯环连接芳香伯胺仅枚举一次苯甲酰化，过量试剂可进一步酰化。
   - 仅计算伯仲胺及酚羟基。未枚举脂肪醇、羧基副反应或水解。
   - HCl 仅作净反应平衡，按中性形式计算，不推断产物比例。
@@ -36,3 +38,4 @@ rules:
   source_urls:
   - https://doi.org/10.1016/j.chroma.2024.464872
   - https://doi.org/10.1246/nikkashi.1979.631
+  - https://pubmed.ncbi.nlm.nih.gov/19362195/

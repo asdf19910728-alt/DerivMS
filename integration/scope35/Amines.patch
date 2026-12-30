@@ -1,0 +1,10 @@
+--- a/tests/test_knowledge.py
++++ b/tests/test_knowledge.py
+@@ -114,5 +114,5 @@
+     assert graph.rules_available and graph.select("rule")[0].payload["enabled"]
+     assert "doi:10.1016/j.chroma.2024.464872" in graph.entries
+-    assert len(graph.select("source")) == 31  # distinct rule citations and a legacy row
++    assert len(graph.select("source")) == 32  # distinct rule citations and a legacy row
+
+
+End of Amines patch.

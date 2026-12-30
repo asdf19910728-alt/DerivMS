@@ -41,6 +41,8 @@ def identify(original, profile: str):
     # Permitted counterions must already have been isolated by ReactionEngine.
     if len(Chem.GetMolFrags(original)) != 1:
         raise OutsideScope("位点识别只接受单片段，不能合并不相连的反应基团。")
+    if original.HasSubstructMatch(Chem.MolFromSmarts("[$([N+;X4]([#6])([#6])[#6]),$([n+;X3])]-[O-]")):
+        raise OutsideScope("含胺或芳杂环 N-氧化物，保留局部电荷，暂不推断还原或竞争标记。")
     if profile == "chloroacetaldehyde_v1":
         n6, n1 = selective_sites.adenine_pair(original)
         return original, [Site(n6, "adenine_bridge", partner=n1)]
@@ -63,6 +65,7 @@ def identify(original, profile: str):
         return prepared, [Site(i, kind) for i in sorted(indices)]
     if profile == "butanol_v1":
         return original, [Site(selective_sites.betaine_oxygen(original), "carboxylate")]
+    benzoyl = profile == "benzoyl_v1"
     iam = profile == "iodoacetamide_v1"
     thiols = []
     unified = profile == "unified_v1"
@@ -137,7 +140,7 @@ def identify(original, profile: str):
             continue
         elif amine_scope and sum(n.GetAtomicNum() == 7 for n in c.GetNeighbors()) == 2:
             accounted.update(n.GetIdx() for n in c.GetNeighbors() if n.GetAtomicNum() == 7)
-        elif (unified or amine_scope or iam or methoxy) and carbons == 1 and any(n.GetAtomicNum() == 7 for n in c.GetNeighbors()):
+        elif (unified or amine_scope or iam or methoxy or benzoyl) and carbons == 1 and any(n.GetAtomicNum() == 7 for n in c.GetNeighbors()):
             # A carboxamide is neither an oxo target nor a free amine.
             ns = [n for n in c.GetNeighbors() if n.GetAtomicNum() == 7]
             if any(n.GetIsAromatic() or n.GetTotalValence() != 3 for n in ns):
@@ -175,7 +178,7 @@ def identify(original, profile: str):
                 continue
             if methoxy and atom.GetIsAromatic() and atom.GetDegree() == 2 and not atom.GetTotalNumHs():
                 continue
-            if (unified or amine_scope) and atom.GetIsAromatic():
+            if (unified or amine_scope or benzoyl) and atom.GetIsAromatic():
                 continue
             if ((acetyl or profile == "benzoyl_v1") and atom.GetDegree() == 1 and atom.GetTotalNumHs() == 2
                     and atom.GetNeighbors()[0].GetIsAromatic()
@@ -237,8 +240,8 @@ def identify(original, profile: str):
         if not sites or oxo:
             raise OutsideScope("乙酸酐需要游离醇、酚或适用的胺，暂不处理共存醛酮。")
     elif profile == "fmoc_v1":
-        if not amines or oxo:
-            raise OutsideScope("FMOC-Cl 需要脂肪伯仲胺，暂不处理共存醛酮。")
+        if not amines or (oxo and (len(amines) != 1 or len(oxo) != 1 or oxo[0].kind != "ketone")):
+            raise OutsideScope("FMOC-Cl 需要脂肪伯仲胺。共存醛酮时仅支持一个游离胺和一个酮。")
         sites = amines
     elif dansyl:
         if not phenols or amines or oxo or acids:
