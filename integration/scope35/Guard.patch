@@ -1,0 +1,9 @@
+--- a/src/derivms/reactions/reaction_registry.py
++++ b/src/derivms/reactions/reaction_registry.py
+@@ -63,4 +63,5 @@
+                    "chloroacetaldehyde_v1": "10.1007/s11302-022-09842-w",
+                    "butanol_v1": "10.1002/elps.201100005",
++                   "benzoyl_v1": "10.1016/j.chroma.2024.464872",
+                    "acetyl_v1": "10.1016/1056-8719(94)90076-0",
+                    "methoxy_v1": "10.1515/cclm.1978.16.2.145",
+End of Guard patch.

@@ -30,3 +30,9 @@ def test_only_neutral_c6_phosphate_extension():
                 "CC(=O)NC1C(O)OC(COP(=O)(O)[O-])C(O)C1O",
                 "CC(=O)NC1C(OC)OC(COP(=O)(O)O)C(O)C1O"]
     assert not any(r["smiles"] for r in predict("methoxy", *controls))
+
+
+def test_non_monoesters_rejected_before_opening():
+    for tail in ("OP(=O)(O)OC", "OP(=O)(OC)OC", "P(=O)(O)O"):
+        row, = predict("methoxy", f"OC1OC(C{tail})C(O)C(O)C1O")
+        assert row["status"] == "不支持" and not row["smiles"]

@@ -151,6 +151,10 @@ def _category_evidence(mol, rule, sites, subset):
 
 def _evidence(mol, rule, sites, subset, smiles):
     info = _category_evidence(mol, rule, sites, subset)
+    if (rule.generalization in {"benzoyl_v1", "dansyl_no_v1"}
+            and not any(s.kind == "alcohol" for s in sites)
+            and mol.HasSubstructMatch(Chem.MolFromSmarts("[CX4]-[OH]"))):
+        info["evidence_note"] += "共存脂肪醇羟基未枚举，不排除竞争标记。"
     for ref in rule.substrates:
         if ("literature_mz" in ref and Chem.MolToSmiles(mol) == Chem.MolToSmiles(parse_smiles(ref["smiles"]))
                 and smiles == Chem.MolToSmiles(parse_smiles(ref["product_reference"]))):

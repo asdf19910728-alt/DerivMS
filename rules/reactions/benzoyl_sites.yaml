@@ -10,7 +10,7 @@ rules:
   - phenol
   - aromatic_amine
   - alcohol
-  reaction_smarts: '[N&H1,N&H2,O&H1;+0:1].[C:2](=[O:3])([Cl:4])[c:5]>>[*:1][C:2](=[O:3])[c:5].[ClH:4]'
+  reaction_smarts: '[N&H1,N&H2,O&H1;+0;!$([N,O]-[CX3](=O)):1].[C:2](=[O:3])([Cl:4])[c:5]>>[*:1][C:2](=[O:3])[c:5].[ClH:4]'
   reagent_smiles:
   - O=C(Cl)c1ccccc1
   byproduct_smiles:
