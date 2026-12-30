@@ -209,7 +209,7 @@ def identify(original, profile: str):
         raise OutsideScope("超出羧基、硫醚或羟基数量限制。")
     if unified or profile == "methoxy_v1":
         from derivms.reactions.reducing_sugar import open_reducing_end
-        opening = open_reducing_end(mol, allow_linked=profile == "methoxy_v1")
+        opening = open_reducing_end(mol, methoxy=profile == "methoxy_v1")
         if opening:
             _, center, oxygen = opening
             kind = "aldehyde" if mol.GetAtomWithIdx(center).GetTotalNumHs() else "ketone"

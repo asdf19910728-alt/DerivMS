@@ -4,15 +4,24 @@ from rdkit import Chem
 from derivms.reactions.acetyl_scope import linked_sugars
 
 
-def open_reducing_end(mol, *, allow_linked=False):
+def n_acetylhexosamine(mol):
+    pattern = Chem.MolFromSmarts(
+        "[CH3]C(=O)[NH][CH]1[CH]([OH])O[CH]([CH2][OH])[CH]([OH])[CH]1[OH]")
+    return mol.GetNumAtoms() == pattern.GetNumAtoms() and mol.HasSubstructMatch(pattern)
+
+
+def open_reducing_end(mol, *, methoxy=False):
     rings = mol.GetRingInfo().AtomRings()
-    if len(rings) == 2 and allow_linked:
+    if len(rings) == 2 and methoxy:
         alcohols = mol.GetSubstructMatches(Chem.MolFromSmarts("[OH]-[CX4]"))
         if not 7 <= len(alcohols) <= 8 or not linked_sugars(mol, len(alcohols)):
             return None
         if len({c for _, c in alcohols}) != len(alcohols):
             return None
     elif len(rings) != 1 or len(rings[0]) not in (5, 6):
+        return None
+    if (any(a.GetAtomicNum() not in {6, 8, 15} for a in mol.GetAtoms())
+            and not (methoxy and n_acetylhexosamine(mol))):
         return None
     ends = [end for ring in rings for end in _free_ends(mol, ring)]
     if len(ends) != 1:
@@ -38,8 +47,7 @@ def open_reducing_end(mol, *, allow_linked=False):
 def _free_ends(mol, indices):
     ring = [mol.GetAtomWithIdx(i) for i in indices]
     if (sorted(a.GetAtomicNum() for a in ring) != [6] * (len(ring) - 1) + [8]
-            or any(a.GetHybridization() != Chem.HybridizationType.SP3 for a in ring)
-            or any(a.GetAtomicNum() not in {6, 8, 15} for a in mol.GetAtoms())):
+            or any(a.GetHybridization() != Chem.HybridizationType.SP3 for a in ring)):
         return []
     ether = next(a for a in ring if a.GetAtomicNum() == 8)
     hydroxyls = [(a, o) for a in ring for o in a.GetNeighbors()

@@ -9,6 +9,7 @@ rules:
   - ketone
   doi:
   - 10.1515/cclm.1978.16.2.145
+  - 10.1021/acs.analchem.9b04582
   reaction_smarts: '[CX3:1]=[OX1:2].[NH2:3][O:4][C:5]>>[C:1]=[N;H0:3][O:4][C:5].[OH2:2]'
   reagent_smiles:
   - NOC
@@ -17,6 +18,7 @@ rules:
   conditions:
     scope: 醛酮及单糖和限定双糖的唯一还原端开链候选，生成 O-甲基肟
   limitations:
+  - 含氮糖开环仅限 2-乙酰氨基-2-脱氧己醛糖吡喃环，不含后续硅烷化。
   - 允许普通羧酰胺和中性吡啶型氮旁观，不覆盖游离胺和胺氧化物。
   - 按游离甲氧胺计算，糖以外为外推。不含后续乙酰化，不预测 E/Z 或平衡。
   substrates:
@@ -31,3 +33,4 @@ rules:
   evidence_level: C
   source_urls:
   - https://doi.org/10.1515/cclm.1978.16.2.145
+  - https://pmc.ncbi.nlm.nih.gov/articles/PMC7205392/

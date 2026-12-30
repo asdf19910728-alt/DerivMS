@@ -11,7 +11,7 @@ from derivms.chemistry.structure_validator import inspect_structure
 from derivms.reactions.selective_sites import etheno_bridge
 from derivms.reactions.acetyl_scope import flavone_oxygens
 from derivms.reactions.group_inference import OutsideScope
-from derivms.reactions.reducing_sugar import open_reducing_end
+from derivms.reactions.reducing_sugar import n_acetylhexosamine, open_reducing_end
 from derivms.reactions.site_scope import Site, identify, nucleoside_base
 
 
@@ -120,6 +120,11 @@ def _category_evidence(mol, rule, sites, subset):
                         evidence_note="该研究条件下二、三羧酸以完全标记为主。仅作类别提示，不代表本底物实测比例。")
     if rule.generalization == "methoxy_v1" and any(a.GetAtomicNum() == 7 for a in mol.GetAtoms()):
         info["evidence_note"] = "仅推断醛酮肟化，酰胺与吡啶型环氮不作靶点，未核验选择性。"
+        if n_acetylhexosamine(mol):
+            source = "10.1021/acs.analchem.9b04582"
+            if source not in rule.doi:
+                raise ValueError("缺少 N-乙酰己糖胺甲氧肟化来源。")
+            info.update(evidence_doi=source, evidence_note="N-乙酰己糖胺仅计算甲氧肟化，不含硅烷化，不推断异构体分离。")
     if rule.generalization == "iodoacetamide_v1":
         info["evidence_note"] = "IAM 仅标记游离巯基，未排除硫醚或胺等竞争。多位点为外推，不含后续 IPCF。"
     return info
@@ -153,7 +158,7 @@ def enumerate_sites(original, rule, request, adducts, composition):
 
     opening = None
     if rule.generalization in {"unified_v1", "methoxy_v1"}:
-        opening = open_reducing_end(mol, allow_linked=rule.generalization == "methoxy_v1")
+        opening = open_reducing_end(mol, methoxy=rule.generalization == "methoxy_v1")
     result = {}
     initial_mass = mass(original)
     # Only the bounded disaccharide path may exceed six sites.
