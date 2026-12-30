@@ -1,0 +1,28 @@
+--- a/rules/reagents.yaml
++++ b/rules/reagents.yaml
+@@ -12,5 +12,5 @@
+   - {id: bromobenzoic_anhydride, name: 4-溴苯甲酸酐, status: 待文献核验, prediction_enabled: false}
+   - {id: tmt, name: TMT, status: 标签型号与结构待确认, prediction_enabled: false}
+-  - {id: benzoyl_chloride, name: 苯甲酰氯, status: 脂肪伯仲胺、苯环芳香伯胺和酚羟基的 N/O 苯甲酰化，最多三个位点。脂肪醇不参与枚举, prediction_enabled: true}
++  - {id: benzoyl_chloride, name: 苯甲酰氯, status: 脂肪伯仲胺、苯环芳香伯胺和酚羟基的 N/O 苯甲酰化，常规最多三个位点。直链四至六碳糖醇和环己六醇仅预测全 O-苯甲酰化, prediction_enabled: true}
+   - {id: fmoc, name: FMOC-Cl, status: 脂肪伯仲胺生成氨基甲酸酯，氨基酸以外为外推, prediction_enabled: true}
+   - {id: methoxy, name: 甲氧胺（MeOX）, status: 醛酮及单糖和限定双糖的唯一还原端开链候选，生成 O-甲基肟, prediction_enabled: true}
+--- a/src/derivms/reactions/reaction_registry.py
++++ b/src/derivms/reactions/reaction_registry.py
+@@ -106,5 +106,5 @@
+             "acid_sites_v1": ("3nph_sites_v1", "3nph_edc_multi", ["carboxyl", "aldehyde", "ketone"]),
+             "benzoyl_v1": ("benzoyl_sites_v1", "benzoyl_chloride",
+-                           ["primary_amine", "secondary_amine", "phenol", "aromatic_amine"]),
++                           ["primary_amine", "secondary_amine", "phenol", "aromatic_amine", "alcohol"]),
+             "monoacid_v2": ("3nph_edc_linear_acids_v1", "3nph_edc", ["carboxyl"]),
+             "monoacid_v1": ("3nph_edc_linear_acids_v1", "3nph_edc", ["carboxyl"]),
+--- a/tests/test_knowledge.py
++++ b/tests/test_knowledge.py
+@@ -114,5 +114,5 @@
+     assert graph.rules_available and graph.select("rule")[0].payload["enabled"]
+     assert "doi:10.1016/j.chroma.2024.464872" in graph.entries
+-    assert len(graph.select("source")) == 32  # distinct rule citations and a legacy row
++    assert len(graph.select("source")) == 33  # distinct rule citations and a legacy row
+
+
+End of Polyols patch.

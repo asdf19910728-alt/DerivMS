@@ -88,6 +88,12 @@ def _verify(mol, site, template, expected):
 
 
 def _category_evidence(mol, rule, sites, subset):
+    if rule.generalization == "benzoyl_v1" and subset[0].kind == "alcohol":
+        source = "10.1016/j.jchromb.2007.04.044"
+        if source not in rule.doi:
+            raise ValueError("缺少糖醇苯甲酰化来源。")
+        return {"priority": "未排序候选", "evidence_doi": source,
+                "evidence_note": "限定糖醇仅给全 O-苯甲酰化假设，文献支持类别，未确认取代数或产率。"}
     if rule.generalization == "benzoyl_v1" and any(s.kind == "aromatic_amine" for s in subset):
         source = "10.1246/nikkashi.1979.631"
         if source not in rule.doi:
@@ -173,7 +179,8 @@ def enumerate_sites(original, rule, request, adducts, composition):
     result = {}
     initial_mass = mass(original)
     # Only the bounded disaccharide path may exceed six sites.
-    full_only = rule.generalization == "acetyl_v1" and len(sites) > 6
+    full_only = ((rule.generalization == "acetyl_v1" and len(sites) > 6)
+                 or (rule.generalization == "benzoyl_v1" and sites[0].kind == "alcohol"))
     maximum = 1 if rule.generalization == "xanthydrol_v1" else len(sites)
     for count in range(maximum if full_only else 1, maximum + 1):
         for subset in combinations(sites, count):

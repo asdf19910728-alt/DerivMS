@@ -37,6 +37,16 @@ def nucleoside_base(mol):
     return base
 
 
+def _alditol_or_cyclitol(mol, count):
+    """One OH per carbon, no other atoms or branches."""
+    if not 4 <= count <= 6 or mol.GetNumAtoms() != 2 * count:
+        return False
+    chain = "[CH2]([OH])" + "[CH]([OH])" * (count - 2) + "[CH2][OH]"
+    ring = "[CH]1([OH])" + "[CH]([OH])" * 4 + "[CH]1[OH]"
+    return mol.HasSubstructMatch(Chem.MolFromSmarts(chain)) or (
+        count == 6 and mol.HasSubstructMatch(Chem.MolFromSmarts(ring)))
+
+
 def identify(original, profile: str):
     # Permitted counterions must already have been isolated by ReactionEngine.
     if len(Chem.GetMolFrags(original)) != 1:
@@ -206,6 +216,8 @@ def identify(original, profile: str):
             atom.SetNumExplicitHs(0)
             atom.SetNoImplicit(False)
     Chem.SanitizeMol(mol)
+    if benzoyl and _alditol_or_cyclitol(mol, alcohols):
+        return mol, sorted(alcohol_sites)
     full_sugar = acetyl and 7 <= alcohols <= 8 and linked_sugars(mol, alcohols)
     limit = 8 if profile == "methoxy_v1" or full_sugar else 6 if unified or acetyl else 3
     if len(acids) > 3 or sulfurs > 1 or alcohols + len(phenols) > limit:
