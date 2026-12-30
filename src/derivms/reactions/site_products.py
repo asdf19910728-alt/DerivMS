@@ -118,6 +118,8 @@ def _category_evidence(mol, rule, sites, subset):
                 and all(a.GetAtomicNum() in {6, 8} and not a.GetIsAromatic() for a in mol.GetAtoms())):
             info.update(priority="文献条件优先候选" if len(subset) == len(sites) else "部分标记候选",
                         evidence_note="该研究条件下二、三羧酸以完全标记为主。仅作类别提示，不代表本底物实测比例。")
+    if rule.generalization == "methoxy_v1" and any(a.GetAtomicNum() == 7 for a in mol.GetAtoms()):
+        info["evidence_note"] = "仅推断醛酮肟化，酰胺与吡啶型环氮不作靶点，未核验选择性。"
     if rule.generalization == "iodoacetamide_v1":
         info["evidence_note"] = "IAM 仅标记游离巯基，未排除硫醚或胺等竞争。多位点为外推，不含后续 IPCF。"
     return info

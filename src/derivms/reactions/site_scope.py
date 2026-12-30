@@ -66,6 +66,7 @@ def identify(original, profile: str):
     iam = profile == "iodoacetamide_v1"
     thiols = []
     unified = profile == "unified_v1"
+    methoxy = profile == "methoxy_v1"
     dnph = profile in {"dnph_v1", "methoxy_v1"}
     dansyl = profile == "dansyl_v1"
     extended = profile in {"dansyl_no_v1", "fmoc_v1", "acetyl_v1"}
@@ -134,7 +135,7 @@ def identify(original, profile: str):
             continue
         elif amine_scope and sum(n.GetAtomicNum() == 7 for n in c.GetNeighbors()) == 2:
             accounted.update(n.GetIdx() for n in c.GetNeighbors() if n.GetAtomicNum() == 7)
-        elif (unified or amine_scope or iam) and carbons == 1 and any(n.GetAtomicNum() == 7 for n in c.GetNeighbors()):
+        elif (unified or amine_scope or iam or methoxy) and carbons == 1 and any(n.GetAtomicNum() == 7 for n in c.GetNeighbors()):
             # A carboxamide is neither an oxo target nor a free amine.
             ns = [n for n in c.GetNeighbors() if n.GetAtomicNum() == 7]
             if any(n.GetIsAromatic() or n.GetTotalValence() != 3 for n in ns):
@@ -169,6 +170,8 @@ def identify(original, profile: str):
             continue
         if z == 7:
             if (amine_scope or (unified and acids)) and saturated and atom.GetDegree() == 3 and atom.GetTotalValence() == 3:
+                continue
+            if methoxy and atom.GetIsAromatic() and atom.GetDegree() == 2 and not atom.GetTotalNumHs():
                 continue
             if (unified or amine_scope) and atom.GetIsAromatic():
                 continue
