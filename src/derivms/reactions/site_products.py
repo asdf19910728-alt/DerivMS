@@ -100,7 +100,7 @@ def _category_evidence(mol, rule, sites, subset):
             note += "含醇羟基标记，不适用于文献中的碱性水相条件。"
         source = rule.doi[0]
         if len(sites) > 6:
-            source = "10.1007/s10529-010-0468"
+            source = "10.1007/s10529-010-0468-5"
             note += "双糖只给全 O-乙酰化假设，不枚举部分标记。依据为酶辅助合成，未验证检测条件。"
         if flavone_oxygens(mol):
             source = "10.3390/molecules15074722"

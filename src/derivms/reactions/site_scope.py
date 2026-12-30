@@ -113,7 +113,9 @@ def identify(original, profile: str):
         if atom.GetIdx() in accounted and not atom.GetFormalCharge():
             continue
         if atom.GetAtomicNum() == 15:
-            raise OutsideScope("3NPH 只推断中性磷酸单酯，不处理二酯、磷酸酐或游离磷酸。")
+            if unified or methoxy:
+                raise OutsideScope("该试剂的含磷底物仅限中性磷酸单酯，不处理二酯、磷酸酐或游离磷酸。")
+            raise OutsideScope("该试剂暂不处理含磷底物。")
         if atom.GetFormalCharge() or atom.GetAtomicNum() not in {6, 7, 8, 16, 9, 17, 35, 53}:
             raise OutsideScope("仅支持中性有机物或一个分子内铵与羧酸根配对。")
         if atom.GetAtomicNum() != 6 and any(n.GetAtomicNum() != 6 for n in atom.GetNeighbors()):

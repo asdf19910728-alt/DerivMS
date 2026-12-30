@@ -24,3 +24,15 @@ def test_sulfur_selectivity():
     assert predict("iodoacetamide", "NC(CCC(=O)NC(CS)C(=O)NCC(=O)O)C(=O)O")[0]["formula"] == "C12H20N4O7S"
     controls = ["CSCCC(N)C(=O)O", "CSSC", "Sc1ccccc1", "CS(=O)C", "SCC=O", "SCC(S)C(S)CS"]
     assert not any(r["smiles"] for r in predict("iodoacetamide", *controls))
+
+
+def test_iam_reference_and_scope_message():
+    from derivms.reactions.reaction_registry import load_reaction_rules
+
+    rule, = [r for r in load_reaction_rules() if r.id == "iodoacetamide_v1"]
+    ref, = rule.substrates
+    row, = predict(rule.reagent_id, ref["smiles"])
+    assert row["smiles"] == Chem.MolToSmiles(Chem.MolFromSmiles(ref["product_reference"]))
+    assert row["formula"] == ref["product_formula"] == "C5H10N2O3S"
+    rejected, = predict(rule.reagent_id, "SCCOP(=O)(O)O")
+    assert not rejected["smiles"] and "3NPH" not in rejected["reason"]

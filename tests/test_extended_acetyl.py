@@ -28,7 +28,7 @@ def test_full_only(s):
     assert len(row["site_indices"]) == 8 and row["formula"] == "C28H38O19"
     assert row["exact_mass"] == pytest.approx(28*12+38*1.00782503223+19*15.99491461957, abs=1e-6, rel=0)
     assert "不枚举部分" in row["evidence_note"]
-    assert row["evidence_doi"] == "10.1007/s10529-010-0468"
+    assert row["evidence_doi"] == "10.1007/s10529-010-0468-5"
 
 
 def test_no_spillover():
