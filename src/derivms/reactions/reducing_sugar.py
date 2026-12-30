@@ -5,8 +5,10 @@ from derivms.reactions.acetyl_scope import linked_sugars
 
 
 def n_acetylhexosamine(mol):
+    # Only a neutral monoester on the exocyclic C6 is permitted.
+    end = "[OX2][PX4](=[OX1])([OH])[OH]" if any(a.GetAtomicNum() == 15 for a in mol.GetAtoms()) else "[OH]"
     pattern = Chem.MolFromSmarts(
-        "[CH3]C(=O)[NH][CH]1[CH]([OH])O[CH]([CH2][OH])[CH]([OH])[CH]1[OH]")
+        f"[CH3]C(=O)[NH][CH]1[CH]([OH])O[CH]([CH2]{end})[CH]([OH])[CH]1[OH]")
     return mol.GetNumAtoms() == pattern.GetNumAtoms() and mol.HasSubstructMatch(pattern)
 
 

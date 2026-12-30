@@ -142,6 +142,8 @@ def _category_evidence(mol, rule, sites, subset):
             if source not in rule.doi:
                 raise ValueError("缺少 N-乙酰己糖胺甲氧肟化来源。")
             info.update(evidence_doi=source, evidence_note="N-乙酰己糖胺仅计算甲氧肟化，不含硅烷化，不推断异构体分离。")
+    if rule.generalization == "methoxy_v1" and any(a.GetAtomicNum() == 15 for a in mol.GetAtoms()):
+        info["evidence_note"] += "含磷底物为类别外推，保留磷酸单酯，不推断水解。"
     if rule.generalization == "iodoacetamide_v1":
         info["evidence_note"] = "IAM 仅标记游离巯基，未排除硫醚或胺等竞争。多位点为外推，不含后续 IPCF。"
     return info
