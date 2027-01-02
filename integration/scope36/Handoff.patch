@@ -1,0 +1,64 @@
+--- a/PROJECT_STATUS.md
++++ b/PROJECT_STATUS.md
+@@ -87,2 +87,6 @@
+
+ FMOC-Cl、苯甲酰氯与甲氧胺单步范围扩展。874 项门禁通过。外审结论仅限对应包，未发布。 [开发与复审记录](docs/reviews/COMPETING_2026-12-30.md)
++
++## 2027-01-02 · AQC
++
++AQC 单步预测与科研规则重复键检查已实现。本机门禁及独立 Git 包克隆测试各 884 项通过。仅局部复审，未发布。 [开发与复审记录](docs/reviews/MVP_2027-01-02.md)
+--- a/TASKS.md
++++ b/TASKS.md
+@@ -83,2 +83,6 @@
+
+ 本批已完成单步候选、回放、文献卡片和分包送审。后续优先核对糖醇取代数、竞争标记和待核实来源。 [开发与复审记录](docs/reviews/COMPETING_2026-12-30.md)
++
++## 2027-01-02 · AQC
++
++已实现 SCI-P0-07 重复键拦截，并独立克隆验证受检源码。继续跟进远端可复现性、磷质量标准与科研基线扩展。 [开发与复审记录](docs/reviews/MVP_2027-01-02.md)
+--- a/docs/HANDOFF.md
++++ b/docs/HANDOFF.md
+@@ -77,2 +77,6 @@
+
+ 从本机工作树接续。先查 ADR-0035 专项复审，保留既有暂存、历史与个人库。报告在 reports/local/scope35。补丁请勿重复应用。 [开发与复审记录](reviews/COMPETING_2026-12-30.md)
++
++## 2027-01-02 · AQC
++
++从本机工作树接续。保留原有暂存。reports/local/scope36/source.bundle 仅供本机隔离恢复，不能上传。按专项记录核对补丁及复审。 [开发与复审记录](reviews/MVP_2027-01-02.md)
+--- a/docs/DATA_CONTRACTS.md
++++ b/docs/DATA_CONTRACTS.md
+@@ -189,2 +189,6 @@
+
+ 沿用原产物字段。苯甲酰氯新增 alcohol 靶点，仅限定糖醇返回一个全标记候选，site_indices 保留全部位点。FMOC-Cl 单胺单酮仅取胺。甲氧胺的含氮糖扩展仅接受中性 6-磷酸单酯。无迁移。 [开发与复审记录](reviews/COMPETING_2026-12-30.md)
++
++## 2027-01-02 · AQC
++
++科研 YAML 映射拒绝重复键。aqc_v1 沿用产物字段、原子编号和胺盐酸盐开关。文献 m/z 仅作一位小数对照。 [开发与复审记录](reviews/MVP_2027-01-02.md)
+--- a/docs/DECISIONS.md
++++ b/docs/DECISIONS.md
+@@ -81,2 +81,6 @@
+
+ [ADR-0035 共存官能团与糖类单步预测](decisions/0035-competing-sites.md)。 [开发与复审记录](reviews/COMPETING_2026-12-30.md)
++
++## 2027-01-02 · AQC
++
++[ADR-0036 重复字段](decisions/0036-rule-yaml.md) 与 [ADR-0037 AQC](decisions/0037-aqc.md)。 [开发与复审记录](reviews/MVP_2027-01-02.md)
+--- a/docs/TECH_DEBT.md
++++ b/docs/TECH_DEBT.md
+@@ -131,2 +131,6 @@
+
+ 无新增架构例外。糖醇全标记、含氮底物选择性和磷酸糖外推仍需实验证据。保留外审未决事项。 [开发与复审记录](reviews/COMPETING_2026-12-30.md)
++
++## 2027-01-02 · AQC
++
++无新增架构例外。跟进无效字节与三四当量自动化用例、离子 convention 校验及 AQC 范围说明。保留远端与本机差异。 [开发与复审记录](reviews/MVP_2027-01-02.md)
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -181,2 +181,6 @@
+
+ 扩展胺酮、含芳杂环氮和酰胺的底物、糖醇与磷酸糖。补充胺氧化物拒绝理由、醇旁观提示与文献绑定检查。 [开发与复审记录](docs/reviews/COMPETING_2026-12-30.md)
++
++## 2027-01-02 · AQC
++
++加入 AQC 单步预测和文献对照。反应、官能团、试剂和加合离子 YAML 配置拒绝重复字段。 [开发与复审记录](docs/reviews/MVP_2027-01-02.md)
+End of Handoff patch.
