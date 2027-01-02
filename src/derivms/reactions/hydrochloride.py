@@ -7,7 +7,7 @@ from rdkit.Chem.rdMolDescriptors import CalcExactMolWt
 from derivms.reactions.group_inference import OutsideScope
 
 
-SUPPORTED = frozenset({"dansyl_no", "fmoc", "acetic_anhydride"})
+SUPPORTED = frozenset({"aqc", "dansyl_no", "fmoc", "acetic_anhydride"})
 
 
 @dataclass(frozen=True)

@@ -82,7 +82,7 @@ def identify(original, profile: str):
     methoxy = profile == "methoxy_v1"
     dnph = profile in {"dnph_v1", "methoxy_v1"}
     dansyl = profile == "dansyl_v1"
-    extended = profile in {"dansyl_no_v1", "fmoc_v1", "acetyl_v1"}
+    extended = profile in {"aqc_v1", "dansyl_no_v1", "fmoc_v1", "acetyl_v1"}
     if unified and original.HasSubstructMatch(Chem.MolFromSmarts("[#15]-O-[#15]")):
         raise OutsideScope("含磷酸酐 P-O-P，3NPH 反应位置和水解尚未核验，不能按磷酸单酯预测。")
     mol = prepare_amino_acid(original, tertiary=extended or unified, guanidinium=extended)
@@ -251,6 +251,10 @@ def identify(original, profile: str):
         sites = amines + phenols + alcohol_sites
         if not sites or oxo:
             raise OutsideScope("乙酸酐需要游离醇、酚或适用的胺，暂不处理共存醛酮。")
+    elif profile == "aqc_v1":
+        if not amines or oxo:
+            raise OutsideScope("AQC 需要游离脂肪伯仲胺，暂不处理共存醛酮。")
+        sites = amines
     elif profile == "fmoc_v1":
         if not amines or (oxo and (len(amines) != 1 or len(oxo) != 1 or oxo[0].kind != "ketone")):
             raise OutsideScope("FMOC-Cl 需要脂肪伯仲胺。共存醛酮时仅支持一个游离胺和一个酮。")

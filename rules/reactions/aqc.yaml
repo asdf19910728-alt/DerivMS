@@ -1,0 +1,41 @@
+version: 1
+rules:
+- id: aqc_v1
+  name: AQC
+  version: 1
+  reagent_id: aqc
+  generalization: aqc_v1
+  target_groups: [primary_amine, secondary_amine]
+  reaction_smarts: '[N;H1,H2;+0;!$(N-C(=O)):1].[C:2](=[O:3])([O:4][N:5])[NH:6]>>[N:1][C:2](=[O:3])[NH:6].[OH:4][N:5]'
+  reagent_smiles: ['O=C(ON1C(=O)CCC1=O)Nc1ccc2ncccc2c1']
+  byproduct_smiles: ['ON1C(=O)CCC1=O']
+  doi: ['10.1016/j.arabjc.2019.05.002', '10.1016/0021-9673(93)E0821-B']
+  source_urls:
+  - https://doi.org/10.1016/j.arabjc.2019.05.002
+  - https://pubmed.ncbi.nlm.nih.gov/8136907/
+  conditions:
+    scope: AQC 与游离脂肪伯仲胺形成不对称脲
+  limitations:
+  - 最多三处胺，每个氮仅一次。部分和多标记均为假设，未排除水解和竞争反应。
+  - 不处理共存醛酮、芳胺及游离巯基。酰胺、脲、胍、芳杂环内氮、叔胺和羟基不作靶点。
+  - 文献 m/z 仅保留一位小数，非本样品实测值。
+  substrates:
+  - name: 甘氨酸
+    smiles: NCC(=O)O
+    product_reference: O=C(O)CNC(=O)Nc1ccc2ncccc2c1
+    product_formula: C12H11N3O3
+    reported_mrm: 无核验通道
+    ion: '[M+H]+'
+    literature_mz: '246.1'
+    locator: Naffa 等，单标记离子表 Glycine，文献 m/z 仅一位小数。
+  - name: 丙氨酸
+    smiles: CC(N)C(=O)O
+    product_reference: CC(NC(=O)Nc1ccc2ncccc2c1)C(=O)O
+    product_formula: C13H13N3O3
+    reported_mrm: 无核验通道
+    ion: '[M+H]+'
+    literature_mz: '260.1'
+    locator: Naffa 等，单标记离子表 Alanine，文献 m/z 仅一位小数。
+  status: reviewed
+  executable: true
+  evidence_level: C

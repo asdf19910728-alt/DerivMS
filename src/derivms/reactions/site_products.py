@@ -22,6 +22,7 @@ def _edit(mol, site: Site, profile):
         return etheno_bridge(mol, site.index, site.partner)
     attach = site.oxygen < 0
     fragments = {
+        "aqc_v1": "C(=O)Nc1ccc2ncccc2c1",
         "iodoacetamide_v1": "CC(N)=O",
         "xanthydrol_v1": "C1c2ccccc2Oc2ccccc21",
         "butanol_v1": "CCCC",
@@ -240,7 +241,7 @@ def enumerate_sites(original, rule, request, adducts, composition):
             else:
                 ions = calculate_adducts(smiles, snapshot=adducts)
             if not fixed_alcohol and any(a.GetFormalCharge() for a in original.GetAtoms()) and rule.generalization in {
-                    "iodoacetamide_v1", "unified_v1", "fmoc_v1", "dansyl_no_v1", "acetyl_v1"}:
+                    "aqc_v1", "iodoacetamide_v1", "unified_v1", "fmoc_v1", "dansyl_no_v1", "acetyl_v1"}:
                 evidence["evidence_note"] += "分子内离子对按形式质子转移计算，不代表实际溶液电荷。"
             if opened:
                 evidence["evidence_note"] = "还原端开链假设，未验证环链平衡。 " + evidence.get("evidence_note", "")
