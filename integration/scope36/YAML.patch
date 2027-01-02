@@ -1,0 +1,67 @@
+--- a/src/derivms/chemistry/adduct_calculator.py
++++ b/src/derivms/chemistry/adduct_calculator.py
+@@ -9,4 +9,5 @@
+
+ from derivms.config import ROOT
++from derivms.rule_yaml import load_rule_yaml
+ from derivms.chemistry.structure_parser import parse_smiles
+ from derivms.chemistry.exact_mass import calculate_mass
+@@ -30,16 +31,8 @@
+
+
+-class _IonLoader(yaml.SafeLoader):
+-    def construct_mapping(self, node, deep=False):
+-        mapping = super().construct_mapping(node, deep=deep)
+-        if len(mapping) != len(node.value):
+-            raise ValueError("重复的加合离子字段")
+-        return mapping
+-
+-
+ def load_adducts() -> AdductSnapshot:
+     try:
+         raw = (ROOT / "rules/adducts.yaml").read_bytes()
+-        doc = yaml.load(raw.decode("utf8"), Loader=_IonLoader)
++        doc = load_rule_yaml(raw.decode("utf8"))
+         if (not isinstance(doc, dict) or type(doc.get("version")) is not int or doc["version"] != AdductSnapshot.version
+                 or not set(doc) <= {"version", "convention", "adducts"}
+--- a/src/derivms/functional_groups/patterns.py
++++ b/src/derivms/functional_groups/patterns.py
+@@ -1,4 +1,4 @@
+ from pathlib import Path
+-import yaml
++from derivms.rule_yaml import load_rule_yaml
+ from rdkit import Chem
+ from derivms.config import ROOT
+@@ -6,5 +6,5 @@
+
+ def load_patterns(path: Path | None = None):
+-    document = yaml.safe_load((path or ROOT / "rules/functional_groups.yaml").read_text(encoding="utf-8"))
++    document = load_rule_yaml((path or ROOT / "rules/functional_groups.yaml").read_text(encoding="utf-8"))
+     seen = set()
+     uses_blocked_n = False
+--- a/src/derivms/reactions/reaction_registry.py
++++ b/src/derivms/reactions/reaction_registry.py
+@@ -1,3 +1,3 @@
+-import yaml
++from derivms.rule_yaml import load_rule_yaml
+ from derivms.config import ROOT
+ from pydantic import BaseModel, Field, field_validator
+@@ -117,5 +117,5 @@
+
+ def list_reagents():
+-    return yaml.safe_load((ROOT / "rules/reagents.yaml").read_text(encoding="utf-8"))["reagents"]
++    return load_rule_yaml((ROOT / "rules/reagents.yaml").read_text(encoding="utf-8"))["reagents"]
+
+
+@@ -139,7 +139,7 @@
+     for path in sorted((ROOT / "rules/reactions").glob("*.yaml")):
+         try:
+-            document = yaml.safe_load(path.read_text(encoding="utf-8"))
+-        except yaml.YAMLError as exc:
+-            raise ValueError("反应规则 YAML 无效，停止预测。") from exc
++            document = load_rule_yaml(path.read_text(encoding="utf-8"))
++        except ValueError as exc:
++            raise ValueError("反应规则 YAML 无效，请检查重复字段和语法，停止预测。") from exc
+         if not isinstance(document, dict) or not isinstance(document.get("rules"), list):
+             raise ValueError("反应规则文件缺少规则列表，停止预测。")
+End of YAML patch.
